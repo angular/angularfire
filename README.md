@@ -78,6 +78,8 @@ The converter is what gives the read its type. `collection()` alone returns an u
 
 [Deploying SSR to App Hosting](docs/app-hosting.md) - Deploy a server-rendered app to Firebase App Hosting, and avoid the silent SSR-to-CSR fallback.
 
+[Testing](docs/testing.md) - Unit test components and services that use AngularFire, with Vitest or Jest.
+
 [Contributing](CONTRIBUTING.md)
 
 [Stackblitz Template](https://stackblitz.com/edit/angular-fire-start) - A runnable AngularFire example. Add your own Firebase configuration to connect it to your project.
