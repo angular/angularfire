@@ -120,6 +120,8 @@ afterEach(async () => {
 
 `TestBed.runInInjectionContext` is there because a test hook runs outside an injection context, where AngularFire's functions print the warning described in [Zones](zones.md#logging). That call creates the test module, and under Jest this hook runs after Angular's own reset, so `TestBed.resetTestingModule()` resets it again for the next test.
 
+The hook is for apps created through the modular API. It also deletes an app created with `AngularFireModule.initializeApp`, and the next test that calls `AngularFireModule.initializeApp` then fails with `Firebase App named '[DEFAULT]' already deleted`, even when its options are the same.
+
 ## Replace AngularFire in the test
 
 ### Mock the module
