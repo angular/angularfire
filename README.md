@@ -78,7 +78,7 @@ The converter is what gives the read its type. `collection()` alone returns an u
 
 [Deploying SSR to App Hosting](docs/app-hosting.md) - Deploy a server-rendered app to Firebase App Hosting, and avoid the silent SSR-to-CSR fallback.
 
-[Testing](docs/testing.md) - Unit test components and services that use AngularFire, with Vitest or Jest.
+[Testing](docs/testing.md) - Unit test components and services that use AngularFire, with Vitest, Jest, or Karma.
 
 [Contributing](CONTRIBUTING.md)
 
