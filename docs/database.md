@@ -80,11 +80,11 @@ The `objectVal()` function creates an observable that emits the value of the nod
 
 The `list()` function creates an observable that emits a sorted array for each child event change. The optional `events` parameter will filter which child events populate the array.
 
-|                 |                                                                         |
-|-----------------|-------------------------------------------------------------------------|
-| **function**    | `list(ref, options?)`                                                   |
-| **params**      | ref: `DatabaseReference\|Query`, options?: `{ events?: ListenEvent[] }` |
-| **return**      | `Observable<QueryChange[]>`                                             |
+|                 |                                                                           |
+|-----------------|---------------------------------------------------------------------------|
+| **function**    | `list(query, options?)`                                                   |
+| **params**      | query: `DatabaseReference\|Query`, options?: `{ events?: ListenEvent[] }` |
+| **return**      | `Observable<QueryChange[]>`                                               |
 
 ### `listVal`
 
@@ -98,15 +98,15 @@ The `listVal()` function creates an observable that emits an array of child valu
 
 ### `stateChanges`
 
-The `stateChanges()` function creates an observable that emits each time a change occurs at the reference or query passed. This is useful for tracking the changes in your list. The optional `events` parameter will filter which child events populate the array.
+The `stateChanges()` function creates an observable that emits each time a change occurs at the reference or query passed. This is useful for tracking the changes in your list. The optional `events` parameter will filter which child events are emitted.
 
 It emits only on child events, which an empty list never produces, so it does not hold the application unstable and a server render does not wait for it. Use `list()` when the render should wait for a list's initial contents.
 
-|                 |                                                                         |
-|-----------------|-------------------------------------------------------------------------|
-| **function**    | `stateChanges(ref, options?)`                                           |
-| **params**      | ref: `DatabaseReference\|Query`, options?: `{ events?: ListenEvent[] }` |
-| **return**      | `Observable<QueryChange>`                                               |
+|                 |                                                                           |
+|-----------------|---------------------------------------------------------------------------|
+| **function**    | `stateChanges(query, options?)`                                           |
+| **params**      | query: `DatabaseReference\|Query`, options?: `{ events?: ListenEvent[] }` |
+| **return**      | `Observable<QueryChange>`                                                 |
 
 ### `auditTrail`
 
@@ -114,11 +114,11 @@ The `auditTrail()` function creates an observable that emits the entire state tr
 
 Like `stateChanges()`, it waits for child events, so it does not hold the application unstable and a server render does not wait for it.
 
-|                 |                                                                         |
-|-----------------|-------------------------------------------------------------------------|
-| **function**    | `auditTrail(ref, options?)`                                             |
-| **params**      | ref: `DatabaseReference\|Query`, options?: `{ events?: ListenEvent[] }` |
-| **return**      | `Observable<QueryChange[]>`                                             |
+|                 |                                                                           |
+|-----------------|---------------------------------------------------------------------------|
+| **function**    | `auditTrail(query, options?)`                                             |
+| **params**      | query: `DatabaseReference\|Query`, options?: `{ events?: ListenEvent[] }` |
+| **return**      | `Observable<QueryChange[]>`                                               |
 
 ### `fromRef`
 
