@@ -616,7 +616,7 @@ export const deployToAppHosting = async (
     );
   }
 
-  // A function instead of one shared object. Each Firebase CLI call needs a new options object.
+  // A function, not one shared object: see `FirebaseToolsCommandOptions`.
   const newCallOptions = (): FirebaseToolsCommandOptions & { cwd: string } => ({
     project: firebaseProject,
     cwd: workspaceRoot,

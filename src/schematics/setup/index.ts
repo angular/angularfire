@@ -161,13 +161,10 @@ type DeployDestination =
   | { kind: 'hosting', siteId: string }
   | { kind: 'apphosting', backendId: string, alwaysDeployFromSource: boolean };
 
-/** What `chooseDeployDestination` needs to know about the `ng add` run it is part of. */
 interface DeployDestinationRequest {
-  /** The Firebase project chosen earlier in the run. */
   firebaseProject: FirebaseProject;
   /** The web app chosen earlier in the run. A new App Hosting backend is linked to it. */
   firebaseApp: FirebaseApp | undefined;
-  /** The workspace root on disk. */
   projectRoot: string;
   /** The email of the signed-in Firebase account. */
   account: string;
@@ -217,9 +214,7 @@ const chooseDeployDestination = async (
   return undefined;
 };
 
-/** What `writeFirebaseDeployConfig` needs to know about the workspace it writes to. */
 interface FirebaseDeployConfigRequest {
-  /** The workspace root on disk. */
   projectRoot: string;
   /** The Firebase project being deployed to. */
   projectId: string;

@@ -50,7 +50,6 @@ import {
   DeployChoice, FirebaseAppHostingConfig, FirebaseHostingConfig, FirebaseJSON, FirebaseRc,
 } from '../interfaces.js';
 
-/** The name angular.json uses for AngularFire's deploy builder. */
 export const deployBuilder = '@angular/fire:deploy';
 
 /**
@@ -104,7 +103,6 @@ export const existingFirebaseProject = (
   return defaultProject ?? hostingProjects[0];
 };
 
-/** Reads a JSON file from disk, returning `whenMissing` if the file does not exist. */
 const readJsonFromDisk = <Content>(path: string, whenMissing: Content): Content => {
   if (!existsSync(path)) { return whenMissing; }
   try {
@@ -303,12 +301,10 @@ export const setAppHostingInFirebaseJson = (
     backendEntries[existingIndex] = entry;
   }
 
-  // A single backend is written as one object, and several as a list.
   firebaseJson.apphosting = backendEntries.length === 1 ? backendEntries[0] : backendEntries;
   writeFileSync(path, stringifyFormatted(firebaseJson));
 };
 
-/** What `setDeployTarget` writes into the options of the `deploy` entry. */
 interface DeployTargetSettings {
   /** The App Hosting backend to deploy to, or undefined to deploy to Firebase Hosting. */
   appHostingBackend: string | undefined;
@@ -382,7 +378,6 @@ const backendIdPattern = /^[a-z](?:[a-z0-9-]*[a-z0-9])?$/;
 export const isValidBackendId = (backendId: string): boolean =>
   backendId.length >= 3 && backendId.length <= 30 && backendIdPattern.test(backendId);
 
-/** A backend id suggested from the Angular project name, or undefined when none can be derived. */
 export const backendIdFromProjectName = (projectName: string): string | undefined => {
   const candidate = projectName
     .toLowerCase()

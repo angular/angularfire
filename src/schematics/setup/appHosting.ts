@@ -36,11 +36,9 @@ export const assertAppHostingSetupSupported = (firebaseTools: FirebaseTools): vo
   }
 };
 
-/** What `selectAppHostingBackend` needs to know about the `ng add` run it is part of. */
 export interface AppHostingSetupRequest {
   /** The Firebase project the backend belongs to. */
   projectId: string;
-  /** The workspace root on disk. */
   projectRoot: string;
   /** The email of the signed-in Firebase account to act as. */
   account: string;
@@ -79,7 +77,7 @@ export const selectAppHostingBackend = async (
 ): Promise<AppHostingSetup | undefined> => {
   const { projectId, projectRoot, account, webAppId, angularProjectName, existingBackendId } = request;
 
-  /* A function instead of one shared object. Each Firebase CLI call needs a new options object.
+  /* A function, not one shared object: see `FirebaseToolsCommandOptions`.
    * `nonInteractive` keeps the CLI from asking its own questions. */
   const newCallOptions = (): FirebaseToolsCommandOptions => (
     { project: projectId, projectRoot, account, nonInteractive: true }

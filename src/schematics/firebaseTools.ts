@@ -25,7 +25,6 @@ const minFirebaseToolsVersion = '14.0.0';
  */
 export const appHostingMinVersion = '15.9.0';
 
-/** Whether firebase-tools exposes its App Hosting commands and is at least `appHostingMinVersion`. */
 export const supportsAppHosting = (firebaseTools: FirebaseTools): boolean =>
     !!firebaseTools.apphosting && semverCompare(firebaseTools.cli.version(), appHostingMinVersion) >= 0;
 

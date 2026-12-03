@@ -224,7 +224,6 @@ export interface FirebaseFirestoreConfig {
 
 /** One App Hosting backend as listed under `apphosting` in firebase.json. */
 export interface FirebaseAppHostingConfig {
-  /** The id of the backend that this entry holds the settings for. */
   backendId: string;
   /** The directory holding the app's package.json, relative to firebase.json. */
   rootDir?: string;

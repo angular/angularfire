@@ -56,7 +56,6 @@ const newSiteIdPrompt = async (message: string, suggestedId: string | undefined)
  * Asks which Firebase Hosting site of `project` the app should deploy to. A site is one
  * `<siteId>.web.app` address. The user can pick an existing site or create a new one. For a
  * project with no site yet, the user is asked for the id of its first site.
- * @param projectRoot the workspace root on disk
  * @param existingSiteId the site the app already deploys to, if any, which the cursor starts on
  * @param otherTargetBySite the project's sites that another Hosting target name already deploys
  *   to, each paired with that target name. They are marked in the list, and the cursor does not
@@ -71,7 +70,7 @@ export const sitePrompt = async (
   const firebaseTools = await getFirebaseTools();
   const { projectId } = project;
 
-  // A function instead of one shared object. Each Firebase CLI call needs a new options object.
+  // A function, not one shared object: see `FirebaseToolsCommandOptions`.
   const newCallOptions = (): FirebaseToolsCommandOptions => ({ project: projectId, projectRoot });
 
   const createSite = (siteId: string) =>
@@ -123,7 +122,6 @@ export const sitePrompt = async (
 /** The id the user gave a backend, which is the last segment of its full resource name. */
 const backendIdOf = (backend: AppHostingBackend): string => backend.name.split('/').pop() ?? backend.name;
 
-/** What the user answered when asked which App Hosting backend to deploy to. */
 export interface AppHostingBackendChoice {
   backendId: string;
   /** The region to create the backend in. Undefined when an existing backend was chosen. */
@@ -160,11 +158,7 @@ const chooseBackendPrompt = async (
   return backend;
 };
 
-/**
- * Asks for the id of a new backend, refusing ids App Hosting would reject or the project already uses.
- * @param takenIds the ids of the project's existing backends
- * @param suggestedId offered as the default answer when it is not taken
- */
+/** Asks for the id of a new backend, refusing ids App Hosting would reject or the project already uses. */
 const newBackendIdPrompt = async (takenIds: string[], suggestedId: string | undefined): Promise<string> => {
   const validate = (input: string): string | true => {
     if (!isValidBackendId(input)) {
@@ -186,7 +180,6 @@ const newBackendIdPrompt = async (takenIds: string[], suggestedId: string | unde
   return backendId;
 };
 
-/** The region the cursor starts on in the region question. */
 const preselectedRegion = 'us-east4';
 
 /** Asks which region a new backend should run in: one from the known list, or one typed by hand. */
