@@ -73,12 +73,16 @@ import { execute, field, greaterThan } from '@angular/fire/firestore/lite/pipeli
 class BooksComponent {
   private firestore = inject(Firestore);
 
-  loadBooks() {
+  loadBooksChained() {
     // Method Chaining
     const pipeline = this.firestore.pipeline()
       .collection('books')
       .where(field('rating').greaterThan(4.5));
 
+    return execute(pipeline);
+  }
+
+  loadBooksFunctional() {
     // Functional Approach
     const pipeline = this.firestore.pipeline()
       .collection('books')
@@ -106,6 +110,7 @@ In `user-profile.component.ts`:
 
 ```typescript
 import { Firestore, FirestoreDataConverter, collection, collectionData } from '@angular/fire/firestore';
+import { AsyncPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -126,9 +131,9 @@ export const userProfileConverter: FirestoreDataConverter<UserProfile> = {
     },
 };
 
-@Component ({
+@Component({
     selector: 'app-user-profile',
-    standalone: true,
+    imports: [AsyncPipe],
     ...
 })
 export class UserProfileComponent {
@@ -145,15 +150,15 @@ export class UserProfileComponent {
 }
 ```
 
-`collectionData` returns an `observable` that can we can use to display the data in the template. In `user-profile.component.html`:
+`collectionData` returns an `Observable` that we can use to display the data in the template. In `user-profile.component.html`:
 
 ```html
     <section>
         <h1>User Profiles</h1>
         <ul>
-            <li *ngFor="let user of users$ | async">
-                {{user.username}}
-            </li>
+            @for (user of users$ | async; track user) {
+                <li>{{ user.username }}</li>
+            }
         </ul>
     </section>
 ```
@@ -177,35 +182,29 @@ To write to Cloud Firestore use the `addDoc` function. It will create a new docu
 
 
 ```typescript
-import { Firestore, collection, collectionData, addDoc, CollectionReference, DocumentReference } from '@angular/fire/firestore';
+import { Firestore, collection, addDoc, CollectionReference, DocumentReference } from '@angular/fire/firestore';
 import { Component, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+// Uses UserProfile and userProfileConverter from the example above
 
-@Component ({
+@Component({
     selector: 'app-user-profile',
-    standalone: true,
     ...
 })
 export class UserProfileComponent {
     private firestore: Firestore = inject(Firestore); // inject Cloud Firestore
-    users$: Observable<UserProfile[]>;
-    usersCollection: CollectionReference;
-    
-    constructor() {...}
+    private usersCollection: CollectionReference<UserProfile> =
+        collection(this.firestore, 'users').withConverter(userProfileConverter);
 
     addUserProfile(username: string) {
         if (!username) return;
 
-        addDoc(this.usersCollection, <UserProfile> { username }).then((documentReference: DocumentReference) => {
+        addDoc(this.usersCollection, { username }).then((documentReference: DocumentReference<UserProfile>) => {
             // the documentReference provides access to the newly created document
         });
     }
 }
-export interface UserProfile {
-    username: string;
-}
 ```
-In the `addUserProfile` method we use a reference to the `this.usersCollection` and provide `UserProfile` data to the the `addDoc` function. `addDoc` returns a promise that can be used to respond to the successful addition of the data. Errors can also be caught here.
+In the `addUserProfile` method we use a reference to the `this.usersCollection` and provide `UserProfile` data to the `addDoc` function. `addDoc` returns a promise that can be used to respond to the successful addition of the data. Errors can also be caught here.
 
 ## Learn More
-More information on API methods and other functions can be found on the [Firebase Official Docs](https://firebase.google.com/docs/reference/js/firestore_)
+More information on API methods and other functions can be found on the [Firebase Official Docs](https://firebase.google.com/docs/reference/js/firestore)
