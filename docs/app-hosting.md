@@ -8,9 +8,21 @@
 
 This guide covers one thing that trips up almost every new SSR deployment: **the server can silently stop server-rendering and fall back to client-side rendering (CSR), with no error anywhere obvious.** It explains how to detect that in 30 seconds and how to fix it.
 
+## Contents
+
+- [How to deploy](#how-to-deploy)
+- [The symptom: SSR silently downgrades to CSR](#the-symptom-ssr-silently-downgrades-to-csr)
+- [The 30-second check to run after every deploy](#the-30-second-check-to-run-after-every-deploy)
+- [Why it happens](#why-it-happens)
+- [The Fix](#the-fix)
+  - [Why both steps](#why-both-steps)
+- [Related Angular documentation](#related-angular-documentation)
+
 ## How to deploy
 
-If you have not deployed yet, follow Firebase's own guides: [Get started with App Hosting](https://firebase.google.com/docs/app-hosting/get-started) to connect a GitHub repository (App Hosting builds and deploys on every push), or [Alternative ways to deploy](https://firebase.google.com/docs/app-hosting/alt-deploy) to deploy with `firebase deploy` from your own machine. Both build your app the same way in Google Cloud Build. The rest of this guide covers an Angular-specific issue you can hit once your app is deployed either way.
+If you have not deployed yet, `ng add @angular/fire` can set up `ng deploy` for App Hosting. The [deploy guide](deploy/getting-started.md) explains how. `ng deploy` uploads your workspace the way `firebase deploy` does.
+
+You can also follow Firebase's own guides: [Get started with App Hosting](https://firebase.google.com/docs/app-hosting/get-started) to connect a GitHub repository (App Hosting builds and deploys on every push), or [Alternative ways to deploy](https://firebase.google.com/docs/app-hosting/alt-deploy) to deploy with `firebase deploy` from your own machine. All of these build your app the same way in Google Cloud Build. The rest of this guide covers an Angular-specific issue you can hit once your app is deployed any of these ways.
 
 ## The symptom: SSR silently downgrades to CSR
 
