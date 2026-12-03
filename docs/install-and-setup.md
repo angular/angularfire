@@ -44,7 +44,8 @@ ng add @angular/fire
 This installs AngularFire and configures your project. `ng add` will:
 
 1. Prompt you to select the features to enable and the Firebase project to use, signing you in to Firebase if needed.
-2. Add `provideFirebaseApp(...)`, along with a provider for each feature you select, to your app configuration (for example `app.config.ts`), with your Firebase configuration inlined. No environment files are created.
+2. Ask how you want to deploy your app, and set up `ng deploy` for your answer. Step 6 explains the choices.
+3. Add `provideFirebaseApp(...)`, along with a provider for each feature you select, to your app configuration (for example `app.config.ts`), with your Firebase configuration inlined. No environment files are created.
 
 ### 3. Inject `Firestore`
 
@@ -136,8 +137,15 @@ Once you've created a `items` collection and are inserting documents, you should
 
 ### 6. Deploy your app
 
-How you deploy depends on whether your app uses server-side rendering (SSR), which the Angular CLI asks about when you create the project.
+In step 2, `ng add` asked how you want to deploy your app. If you chose Firebase App Hosting or Firebase Hosting, deploy with:
 
-**Client-side rendered apps** (the default) build to static files, which you deploy to Firebase Hosting. Follow Firebase's [Hosting quickstart](https://firebase.google.com/docs/hosting/quickstart) to build and deploy your app.
+```bash
+ng deploy
+```
 
-**Server-side rendered apps** run a Node server, so deploy them to [Firebase App Hosting](app-hosting.md), Firebase's recommended path for SSR. That guide also covers a common case where an SSR app silently falls back to client-side rendering after deploying.
+- **Firebase App Hosting** runs a Node server, so it fits apps that use server-side rendering (SSR). `ng deploy` uploads your source, and App Hosting builds it in Google Cloud. It needs the Blaze pricing plan and Firebase CLI 15.9.0 or later.
+- **Firebase Hosting** serves static files, so it fits client-side rendered and prerendered apps. `ng deploy` builds your app and uploads the build.
+
+If you chose not to set up deployment, run `ng add @angular/fire` again. Press Enter at the features prompt without selecting anything, then pick a deploy option.
+
+The [deploy guide](deploy/getting-started.md) explains what `ng add` writes and what `ng deploy` does with it. For App Hosting, [Deploying SSR to App Hosting](app-hosting.md) also covers a common case where an SSR app silently falls back to client-side rendering after deploying.

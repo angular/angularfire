@@ -82,6 +82,21 @@ For everything else that changed, see the [Firebase JavaScript SDK release notes
 
 If you run AngularFire's schematics with the standalone `schematics` command on pnpm with `hoist=false`, add those three packages to your own `package.json`.
 
+## `ng add` sets up `ng deploy` again
+
+`ng add @angular/fire` now asks how you want to deploy your app: to Firebase App Hosting, to Firebase Hosting, or not at all. For App Hosting and Hosting it writes the `deploy` target in `angular.json` and the matching entries in `firebase.json` and `.firebaserc`, so `ng deploy` works right after it.
+
+To set up deployment in an app you are upgrading, run `ng add @angular/fire` again and press Enter at the features prompt without selecting anything. The [deploy guide](deploy/getting-started.md) describes each choice.
+
+If you already deploy with `ng deploy`, three things changed:
+
+- **Several Firebase projects in `.firebaserc`.** When `.firebaserc` lists your app's Hosting target under more than one Firebase project, `ng deploy` no longer deploys to the first one listed.
+  - It deploys to the project in the `firebaseProject` deploy option, or in `--firebase-project=[PROJECT_ID]`.
+  - Without that option it asks which project to use when it runs in a terminal.
+  - With no terminal, as in an automated job, it stops with an error. Set `firebaseProject` in the deploy options in `angular.json` to fix such a job.
+- **A failed build stops the deploy.** `ng deploy` used to go on to the deploy step after a build failed.
+- **App Hosting needs Firebase CLI 15.9.0 or later.** Everything else still works with 14.0.0 or later.
+
 ## Deploy builder
 
 Deploying server-side rendering to Cloud Functions with `ng deploy` (a deploy target with `ssr: true` or `ssr: 'cloud-functions'`, and the `functionsRuntimeOptions` and `CF3v2` options only it reads) is deprecated in AngularFire 22 and will be removed in AngularFire 23. `ng deploy` prints a warning before the build when it runs in that mode. Server-rendered apps should move to [Firebase App Hosting](./app-hosting.md).
