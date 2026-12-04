@@ -55,12 +55,14 @@ AngularFireFunctions is super easy. You create a function on the server side and
 | ---------|--------------------|
 | `httpsCallable<T = any, R = any>(name: string, options?: HttpsCallableOptions): (data: T) => Observable<R>` | Creates a callable function based on a function name. Returns a function that can create the observable of the http call. |
 ```ts
+import { AsyncPipe } from '@angular/common';
 import { Component } from '@angular/core';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
 import { Observable } from 'rxjs';
 
 @Component({
   selector: 'app-root',
+  imports: [AsyncPipe],
   template: `{{ data$ | async }}`
 })
 export class AppComponent {
@@ -73,7 +75,7 @@ export class AppComponent {
 }
 ```
 
-Notice that calling `httpsCallable()` does not initiate the request. It creates a function, which when called creates an Observable, subscribe or convert it to a Promise to initiate the request.
+Notice that calling `httpsCallable()` does not initiate the request. It creates a function, which when called creates an Observable. Subscribe to the Observable or convert it to a Promise to initiate the request.
 
 ## Configuration via Dependency Injection
 

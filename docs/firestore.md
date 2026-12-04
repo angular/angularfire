@@ -194,6 +194,7 @@ export class UserProfileComponent {
     private firestore: Firestore = inject(Firestore); // inject Cloud Firestore
     private usersCollection: CollectionReference<UserProfile> =
         collection(this.firestore, 'users').withConverter(userProfileConverter);
+    ...
 
     addUserProfile(username: string) {
         if (!username) return;

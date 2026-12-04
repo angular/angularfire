@@ -44,7 +44,7 @@ export class PerformanceComponent {
 }
 ```
 
-`Performance` is `null` during server rendering, so check it before use.
+`Performance` is `null` during server rendering, although its type says `Performance`, so check it before use.
 
 ## Firebase API
 
@@ -56,16 +56,17 @@ Update the imports from `import { ... } from 'firebase/performance'` to `import 
 
 ## RxJS operators
 
-`@angular/fire/performance` also exports RxJS operators (from `rxfire/performance`, wrapped for Angular) that create User Timing API traces picked up by Firebase Performance Monitoring and browser DevTools:
+`@angular/fire/performance` also exports RxJS operators (from `rxfire/performance`, wrapped for Angular) that create User Timing API traces picked up by Firebase Performance Monitoring (once `Performance` has been injected) and browser DevTools:
 
 ```ts
 import { Component, inject } from '@angular/core';
 import { Firestore, collection, collectionData } from '@angular/fire/firestore';
-import { traceUntilFirst } from '@angular/fire/performance';
+import { Performance, traceUntilFirst } from '@angular/fire/performance';
 
 @Component({ ... })
 export class ItemsComponent {
   private firestore = inject(Firestore);
+  private performance = inject(Performance);
   items$ = collectionData(collection(this.firestore, 'items')).pipe(
     traceUntilFirst('items'),
   );

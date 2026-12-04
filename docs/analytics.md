@@ -44,7 +44,7 @@ export class UserProfileComponent {
 }
 ```
 
-`Analytics` is `null` during server rendering, so check it before use.
+`Analytics` is `null` during server rendering, although its type says `Analytics`, so check it before use.
 
 ## Firebase API
 
