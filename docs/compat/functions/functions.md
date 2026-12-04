@@ -2,11 +2,11 @@
 
 > The Cloud Functions for Firebase client SDKs let you call functions directly from a Firebase app. To call a function from your app in this way, write and deploy an HTTPS Callable function in Cloud Functions, and then add client logic to call the function from your app.
 
-> **NOTE**: [AngularFire has a new tree-shakable API](../../../README.md#developer-guide), you're looking at the documentation for the compatability version of the library. [See the v7 upgrade guide for more information on this change.](../../version-7-upgrade.md).
+> **NOTE**: [AngularFire has a new tree-shakable API](../../../README.md#developer-guide), you're looking at the documentation for the compatibility version of the library. [See the v7 upgrade guide for more information on this change.](../../version-7-upgrade.md).
 
 ### Import the `NgModule`
 
-Cloud Functions for AngularFire is contained in the `@angular/fire/functions` module namespace. Import the `AngularFireFunctionsModule` in your `NgModule`. This sets up the `AngularFireFunction` service for dependency injection.
+Cloud Functions for AngularFire is contained in the `@angular/fire/compat/functions` module namespace. Import the `AngularFireFunctionsModule` in your `NgModule`. This sets up the `AngularFireFunctions` service for dependency injection.
 
 ```ts
 import { BrowserModule } from '@angular/platform-browser';
@@ -53,25 +53,29 @@ AngularFireFunctions is super easy. You create a function on the server side and
 
 | method   |                    |
 | ---------|--------------------|
-| `httpCallable(name: string): (data: T) ` | Creates a callable function based on a function name. Returns a function that can create the observable of the http call. |
+| `httpsCallable<T = any, R = any>(name: string, options?: HttpsCallableOptions): (data: T) => Observable<R>` | Creates a callable function based on a function name. Returns a function that can create the observable of the http call. |
 ```ts
-
+import { AsyncPipe } from '@angular/common';
 import { Component } from '@angular/core';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
+import { Observable } from 'rxjs';
 
 @Component({
   selector: 'app-root',
-  template: `{ data$  | async }`
+  imports: [AsyncPipe],
+  template: `{{ data$ | async }}`
 })
 export class AppComponent {
-  constructor(private fns: AngularFireFunctions) { 
+  data$: Observable<any>;
+
+  constructor(private fns: AngularFireFunctions) {
     const callable = fns.httpsCallable('my-fn-name');
     this.data$ = callable({ name: 'some-data' });
   }
 }
 ```
 
-Notice that calling `httpsCallable()` does not initiate the request. It creates a function, which when called creates an Observable, subscribe or convert it to a Promise to initiate the request.
+Notice that calling `httpsCallable()` does not initiate the request. It creates a function, which when called creates an Observable. Subscribe to the Observable or convert it to a Promise to initiate the request.
 
 ## Configuration via Dependency Injection
 
@@ -145,11 +149,11 @@ To set this up, you first need to update your `hosting` section in `firebase.jso
   }
 ```
 
-Deploy your hosting project to the new settings go into effect, finally configure functions origin to point at your app domain:
+Deploy your hosting project so the new settings go into effect, then configure the functions origin to point at your app domain:
 
 ```ts
 import { NgModule } from '@angular/core';
-import { AngularFireFunctionsModule, ORIGIN, NEW_ORIGIN_BEHAVIOR } from '@angular/fire/compat/functions';
+import { AngularFireFunctionsModule, ORIGIN } from '@angular/fire/compat/functions';
 
 @NgModule({
   imports: [
@@ -159,10 +163,11 @@ import { AngularFireFunctionsModule, ORIGIN, NEW_ORIGIN_BEHAVIOR } from '@angula
   ],
   ...
   providers: [
-   { provide: NEW_ORIGIN_BEHAVIOR, useValue: true },
    { provide: ORIGIN, useValue: 'https://project-name.web.app' }
   ]
 })
 export class AppModule {}
 
 ```
+
+Note: `REGION` and `ORIGIN` cannot be provided at the same time.
