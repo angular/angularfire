@@ -6,34 +6,32 @@
   - Setup uses the Firebase CLI (`firebase-tools`). Install it with `npm install -g firebase-tools`, then run `firebase login`. If `ng add` can't find a copy, it installs the newest version for you.
   - A copy older than 14 stops setup with `firebase-tools version 14.0.0+ is required, please upgrade and run again`, and `ng add` does not upgrade a copy you already have.
   - If `ng add` stops before finishing, run it again. A stopped run leaves only an empty `firebase.json`, which the next run reuses.
-- **npm 11.6 or later**, if you use npm. Older versions, including the npm 10 that ships with Node.js 20 and 22, cannot install a new Angular 21 project ([npm/cli#9787](https://github.com/npm/cli/issues/9787), `Cannot read properties of null (reading 'edgesOut')`). Update with `npm install -g npm@11`.
-  - If it already failed, delete the project folder it left behind before running the command again.
 - **Harmless CLI noise.** The Firebase CLI may print a `punycode` deprecation warning or ask about enabling extra features (for example Gemini) during setup. These come from the CLI, not from AngularFire, and are safe to ignore.
 
 ### 1. Create a new project
 
 ```bash
 # Using yarn create
-yarn create @angular@21 <project-name>
+yarn create @angular@22 <project-name>
 cd <project-name>
 ```
 or 
 
 ```bash
 # Using npm create
-npm create @angular@21 <project-name>
+npm create @angular@22 <project-name>
 cd <project-name>
 ```
 
 optionally installing the tooling directly:
 ```bash
 # Installing the tooling directly
-npm install -g @angular/cli@21
+npm install -g @angular/cli@22
 ng new <project-name>
 cd <project-name>
 ```
 
-These commands set up an Angular 21 project, the version AngularFire 21 supports.
+These commands set up an Angular 22 project, the version AngularFire 22 supports.
 
 ### 2. Install AngularFire and Firebase
 
@@ -44,7 +42,8 @@ ng add @angular/fire
 This installs AngularFire and configures your project. `ng add` will:
 
 1. Prompt you to select the features to enable and the Firebase project to use, signing you in to Firebase if needed.
-2. Add `provideFirebaseApp(...)`, along with a provider for each feature you select, to your app configuration (for example `app.config.ts`), with your Firebase configuration inlined. No environment files are created.
+2. Ask how you want to deploy your app, and set up `ng deploy` for your answer. Step 6 explains the choices.
+3. Add `provideFirebaseApp(...)`, along with a provider for each feature you select, to your app configuration (for example `app.config.ts`), with your Firebase configuration inlined. No environment files are created.
 
 ### 3. Inject `Firestore`
 
@@ -136,8 +135,15 @@ Once you've created a `items` collection and are inserting documents, you should
 
 ### 6. Deploy your app
 
-How you deploy depends on whether your app uses server-side rendering (SSR), which the Angular CLI asks about when you create the project.
+In step 2, `ng add` asked how you want to deploy your app. If you chose Firebase App Hosting or Firebase Hosting, deploy with:
 
-**Client-side rendered apps** (the default) build to static files, which you deploy to Firebase Hosting. Follow Firebase's [Hosting quickstart](https://firebase.google.com/docs/hosting/quickstart) to build and deploy your app.
+```bash
+ng deploy
+```
 
-**Server-side rendered apps** run a Node server, so deploy them to [Firebase App Hosting](app-hosting.md), Firebase's recommended path for SSR. That guide also covers a common case where an SSR app silently falls back to client-side rendering after deploying.
+- **Firebase App Hosting** runs a Node server, so it fits apps that use server-side rendering (SSR). `ng deploy` uploads your source, and App Hosting builds it in Google Cloud. It needs the Blaze pricing plan and Firebase CLI 15.9.0 or later.
+- **Firebase Hosting** serves static files, so it fits client-side rendered and prerendered apps. `ng deploy` builds your app and uploads the build.
+
+If you chose not to set up deployment, run `ng add @angular/fire` again. Press Enter at the features prompt without selecting anything, then pick a deploy option.
+
+The [deploy guide](deploy/getting-started.md) explains what `ng add` writes and what `ng deploy` does with it. For App Hosting, [Deploying SSR to App Hosting](app-hosting.md) also covers a common case where an SSR app silently falls back to client-side rendering after deploying.
