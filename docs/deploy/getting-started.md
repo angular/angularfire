@@ -170,10 +170,10 @@ This builds your app and serves it locally. Press Ctrl+C to stop the preview, th
 
 ## Which Firebase project `ng deploy` uses
 
-- With App Hosting, the default project in `.firebaserc` (`projects.default`) is used.
+- With App Hosting, the default project in `.firebaserc` (`projects.default`) is always used. A `firebaseProject` or `--firebase-project` that names another project stops `ng deploy` with an error.
 - With Hosting, the project that has your app's Hosting target in `.firebaserc` is used.
 
-`.firebaserc` can list the target under more than one Firebase project, for example a staging project and a production project. `ng deploy` then deploys only to a project it is told about:
+With Hosting, `.firebaserc` can list the target under more than one Firebase project, for example a staging project and a production project. `ng deploy` then deploys only to a project it is told about:
 
 - Set `firebaseProject` in the deploy options, or pass `--firebase-project=[PROJECT_ID]`.
 - Without it, `ng deploy` asks which project to use when it runs in a terminal.
