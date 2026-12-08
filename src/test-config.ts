@@ -1,25 +1,25 @@
 export const COMMON_CONFIG = {
-    apiKey: 'AIzaSyBVSy3YpkVGiKXbbxeK0qBnu3-MNZ9UIjA',
-    authDomain: 'angularfire2-test.firebaseapp.com',
-    databaseURL: 'https://angularfire2-test.firebaseio.com',
-    projectId: 'angularfire2-test',
-    storageBucket: 'angularfire2-test.appspot.com',
-    messagingSenderId: '920323787688',
-    appId: '1:920323787688:web:2253a0e5eb5b9a8b',
-    databaseName: 'angularfire2-test',
-    measurementId: 'G-W20QDV5CZP'
+    apiKey: 'demo-api-key',
+    authDomain: 'demo-123.firebaseapp.com',
+    databaseURL: 'https://demo-123.firebaseio.com',
+    projectId: 'demo-123',
+    storageBucket: 'demo-123.appspot.com',
+    messagingSenderId: '000000000000',
+    appId: '1:000000000000:web:0000000000000001',
+    databaseName: 'demo-123',
+    measurementId: 'G-0000000001'
 };
 
 export const COMMON_CONFIG_TOO = {
-    apiKey: 'AIzaSyBVSy3YpkVGiKXbbxeK0qBnu3-MNZ9UIjA',
-    authDomain: 'angularfire2-test.firebaseapp.com',
-    databaseURL: 'https://angularfire2-test.firebaseio.com',
-    projectId: 'angularfire2-test',
-    storageBucket: 'angularfire2-test.appspot.com',
-    messagingSenderId: '920323787688',
-    appId: '1:920323787688:web:2253a0e5eb5b9a8d',
-    databaseName: 'angularfire2-test',
-    measurementId: 'G-W20QDV5CZZ'
+    apiKey: 'demo-api-key',
+    authDomain: 'demo-123.firebaseapp.com',
+    databaseURL: 'https://demo-123.firebaseio.com',
+    projectId: 'demo-123',
+    storageBucket: 'demo-123.appspot.com',
+    messagingSenderId: '000000000000',
+    appId: '1:000000000000:web:0000000000000002',
+    databaseName: 'demo-123',
+    measurementId: 'G-0000000002'
 };
 
 declare global {
