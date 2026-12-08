@@ -205,7 +205,13 @@ With isolation on, every spec file loads its imports again, so the run takes lon
 
 #### Mock the package, not your own files
 
-Angular's Vitest setup rejects `vi.mock('./user-badge')` with the error: `The "vi.mock" and related methods are not supported for relative imports with the Angular unit-test system`. Replace your own services through `TestBed` providers.
+Angular's Vitest setup rejects `vi.mock('./user-badge')` with this error:
+
+```
+The "vi.mock" and related methods are not supported for relative imports with the Angular unit-test system
+```
+
+Replace your own services through `TestBed` providers.
 
 #### Jest example
 
@@ -306,7 +312,13 @@ it('shows the signed-out state', () => {
 
 *Applies to the modular API.*
 
-Unlike `Auth`, these cannot be replaced with a plain object. `collection(fakeFirestore, 'items')` throws `Expected first argument to collection() to be a CollectionReference, a DocumentReference or FirebaseFirestore`. `ref(fakeStorage, 'file.txt')` throws `Cannot read properties of undefined (reading 'path')`.
+Unlike `Auth`, these cannot be replaced with a plain object. `collection(fakeFirestore, 'items')` throws:
+
+```
+Expected first argument to collection() to be a CollectionReference, a DocumentReference or FirebaseFirestore
+```
+
+`ref(fakeStorage, 'file.txt')` throws `Cannot read properties of undefined (reading 'path')`.
 
 Do this instead: use [real services with made-up options](#use-real-services-with-made-up-options) when the code only builds references, and [mock the module](#mock-the-module) when it reads data.
 
@@ -314,7 +326,13 @@ Do this instead: use [real services with made-up options](#use-real-services-wit
 
 *Applies to the modular API.*
 
-The full message is `Firebase: No Firebase App '[DEFAULT]' has been created - call initializeApp() first (app/no-app).` Something asked for the default Firebase app and none exists. In a test this has three causes:
+The full message is:
+
+```
+Firebase: No Firebase App '[DEFAULT]' has been created - call initializeApp() first (app/no-app).
+```
+
+Something asked for the default Firebase app and none exists. In a test this has three causes:
 
 - **The code under test calls `getAuth()`, `getFirestore()` or a similar function itself.** Adding `provideFirebaseApp` to the test is not enough, because it creates the app only when something injects `FirebaseApp` or a service that depends on it, such as `Auth`. Do one of these:
   - Create the app before creating the component, with `TestBed.runInInjectionContext(() => initializeApp(fakeOptions))`. Configure `TestBed` first, because it cannot be configured after this call.
@@ -405,7 +423,13 @@ Karma runs the tests in a real browser, and AngularFire needs no extra test conf
 
 *Applies to the modular API.*
 
-The [fake `Auth` object](#give-auth-a-fake-object) works under Jasmine, but the last line of its example does not compile. Jasmine's types check the expected value against `User`, and the build stops with `TS2345: Argument of type '{ uid: string; getIdToken: () => Promise<string>; }' is not assignable to parameter of type 'Expected<User | null>'`. Give `expect` the type `unknown`:
+The [fake `Auth` object](#give-auth-a-fake-object) works under Jasmine, but the last line of its example does not compile. Jasmine's types check the expected value against `User`, and the build stops with:
+
+```
+TS2345: Argument of type '{ uid: string; getIdToken: () => Promise<string>; }' is not assignable to parameter of type 'Expected<User | null>'
+```
+
+Give `expect` the type `unknown`:
 
 ```ts
 expect<unknown>(await firstValueFrom(component.user$)).toEqual(fakeUser);
@@ -505,6 +529,6 @@ Three things change after migrating to Vitest:
 
 - The real compat `AngularFireAuth` no longer runs. [Replace the compat service](#replace-a-compat-service) in the tests that use it.
 - A cleanup hook written once for the whole Karma run now covers only its own spec file. Two ways to handle it (either works):
-  - Move it to a file listed in the `setupFiles` option of the `test` target. If using `@angular/build` 21.2, add that file to `include` in `tsconfig.spec.json` as well. Or
+  - Move it to a file listed in the `setupFiles` option of the `test` target. Add that file to `include` in `tsconfig.spec.json` as well. `@angular/build` 21.2 to 22.1 need it. Or
   - Copy it into every spec file that creates an app.
 - A module mock can take over the job of a wrapper object. Read the notes under [Mock the module](#mock-the-module) before using `vi.mock`.
