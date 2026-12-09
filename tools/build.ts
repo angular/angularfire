@@ -1,5 +1,5 @@
 import { spawn } from 'cross-spawn';
-import { copy, readJson, writeFile } from 'fs-extra';
+import { copy, outputFile, readJson, writeFile } from 'fs-extra';
 import { join, resolve, sep } from 'path';
 import { keys as tsKeys } from 'ts-transformer-keys';
 import * as esbuild from "esbuild";
@@ -416,18 +416,27 @@ const rootPackage = import(join(process.cwd(), 'package.json'));
 
 async function replacePackageCoreVersion() {
   const root = await rootPackage;
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const replace = require('replace-in-file');
-  const files = dest('package.json');
-  const replacements = await replace({
-    files,
+  const packageReplacements = await replace({
+    files: dest('package.json'),
     from: 'ANGULARFIRE2_VERSION',
-    to: root.version
+    to: root.version,
   });
-  if (!replacements.some((replacement: ReplaceResult) => replacement.hasChanged)) {
+  if (!packageReplacements.some((replacement: ReplaceResult) => replacement.hasChanged)) {
     throw new Error('No ANGULARFIRE2_VERSION placeholder found in the built package.json, so the package would ship with the placeholder as its version.');
   }
-  return replacements;
+  const libraryReplacements = await replace({
+    // Glob patterns need forward slashes even on Windows.
+    files: `${dest().split(sep).join('/')}/**/*.mjs`,
+    from: /ANGULARFIRE2_VERSION/g,
+    to: root.version,
+    // Zero matches should reach the guard below, not replace-in-file's generic rejection.
+    allowEmptyPaths: true,
+  });
+  if (!libraryReplacements.some((replacement: ReplaceResult) => replacement.hasChanged)) {
+    throw new Error('No ANGULARFIRE2_VERSION placeholder found in the built library bundles, so VERSION would ship with the placeholder.');
+  }
+  return [...packageReplacements, ...libraryReplacements];
 }
 
 async function writeVersionOverPlaceholder(root: { version: string }) {
@@ -445,10 +454,10 @@ async function writeVersionOverPlaceholder(root: { version: string }) {
   }
 }
 
-async function replaceSchematicVersions() {
+async function writeSchematicVersions() {
   const root = await rootPackage;
   const packagesPath = dest('schematics', 'versions.json');
-  const dependencies = await import(packagesPath);
+  const dependencies = await readJson(src('schematics', 'versions.json'));
   // A missing version is dropped by JSON.stringify, so the package silently vanishes from the
   // manifests the schematics generate. Fail the build instead.
   const resolveVersion = (name: string): string => {
@@ -464,8 +473,7 @@ async function replaceSchematicVersions() {
   Object.keys(dependencies.firebaseFunctionsDependencies).forEach(name => {
     dependencies.firebaseFunctionsDependencies[name].version = resolveVersion(name);
   });
-  await writeVersionOverPlaceholder(root);
-  return writeFile(packagesPath, JSON.stringify(dependencies, null, 2));
+  await outputFile(packagesPath, JSON.stringify(dependencies, null, 2));
 }
 
 function spawnPromise(command: string, args: string[]) {
@@ -518,6 +526,9 @@ const packageNameOf = (importPath: string) =>
   importPath.split('/').slice(0, importPath.startsWith('@') ? 2 : 1).join('/');
 
 async function compileSchematics() {
+  await writeSchematicVersions();
+  const sourceVersionsPath = resolve(src('schematics', 'versions.json'));
+  const builtVersionsPath = resolve(dest('schematics', 'versions.json'));
   const { metafile } = await esbuild.build({
     entryPoints: schematicEntryPoints.map(segments => `${src('schematics', ...segments)}.ts`),
     format: "cjs",
@@ -534,6 +545,14 @@ async function compileSchematics() {
       "@angular-devkit/schematics/tasks/index.js": "@angular-devkit/schematics/tasks",
       "jsonc-parser": "jsonc-parser/lib/esm/main.js",
     },
+    plugins: [{
+      name: 'resolved-schematic-versions',
+      setup(build) {
+        build.onResolve({ filter: /(?:^|\/)versions\.json$/ }, args =>
+          resolve(args.resolveDir, args.path) === sourceVersionsPath ? { path: builtVersionsPath } : null
+        );
+      },
+    }],
     outdir: dest('schematics'),
     metafile: true,
   });
@@ -578,7 +597,6 @@ async function compileSchematics() {
     throw new Error(`The deploy builder bundles require packages that src/package.json does not declare:${undeclaredInBuilder.join('')}\n@angular-devkit/architect loads the builder outside the Angular CLI's schematic loader, which supplies @angular-devkit/* and @schematics/* to schematics only. Declare the package in src/package.json, or remove the import from the builder's import graph (a module-level import in a shared file is enough to pull it in).`);
   }
   await Promise.all([
-    copy(src('schematics', 'versions.json'), dest('schematics', 'versions.json')),
     copy(src('schematics', 'builders.json'), dest('schematics', 'builders.json')),
     copy(src('schematics', 'collection.json'), dest('schematics', 'collection.json')),
     copy(src('schematics', 'migration.json'), dest('schematics', 'migration.json')),
@@ -586,7 +604,7 @@ async function compileSchematics() {
     copy(src('schematics', 'add', 'schema.json'), dest('schematics', 'add', 'schema.json')),
     copy(src('schematics', 'setup', 'schema.json'), dest('schematics', 'setup', 'schema.json')),
   ]);
-  await replaceSchematicVersions();
+  await writeVersionOverPlaceholder(await rootPackage);
   await loadCompiledSchematics();
 }
 
