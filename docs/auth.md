@@ -468,6 +468,16 @@ export class UserComponent implements OnDestroy {
 }
 ```
 
+## Keep Firebase objects out of a state store
+
+Some state libraries freeze the data they are given in development builds, including every object that data refers to. NgRx does this to dispatched actions and to the state by default, and NGXS does it to the state when `developmentMode` is on.
+
+A `User` refers to the `Auth` instance it came from, so freezing a `User` also freezes `Auth` and the other objects the user refers to. The Firebase SDK assigns to properties of these objects as it works, so later calls fail with errors such as `Cannot assign to read only property '_canInitEmulator'`, or the same message with `operations` or `isRunning`.
+
+The same can happen with a `UserCredential`, with a copy made with `{ ...user }`, and with Firestore document references and snapshots.
+
+Copy the fields you need, such as `uid` and `email`, into the action or the state. When you need the user object itself, read `currentUser` from the injected `Auth`.
+
 ## Connecting the emulator suite
 
 ```ts
