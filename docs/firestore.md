@@ -183,7 +183,7 @@ To write to Cloud Firestore use the `addDoc` function. It will create a new docu
 
 ```typescript
 import { Firestore, collection, addDoc, CollectionReference, DocumentReference } from '@angular/fire/firestore';
-import { Component, inject } from '@angular/core';
+import { Component, EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
 // Uses UserProfile and userProfileConverter from the example above
 
 @Component({
@@ -192,6 +192,7 @@ import { Component, inject } from '@angular/core';
 })
 export class UserProfileComponent {
     private firestore: Firestore = inject(Firestore); // inject Cloud Firestore
+    private injector = inject(EnvironmentInjector);
     private usersCollection: CollectionReference<UserProfile> =
         collection(this.firestore, 'users').withConverter(userProfileConverter);
     ...
@@ -199,13 +200,16 @@ export class UserProfileComponent {
     addUserProfile(username: string) {
         if (!username) return;
 
-        addDoc(this.usersCollection, { username }).then((documentReference: DocumentReference<UserProfile>) => {
-            // the documentReference provides access to the newly created document
-        });
+        runInInjectionContext(this.injector, () => addDoc(this.usersCollection, { username }))
+            .then((documentReference: DocumentReference<UserProfile>) => {
+                // the documentReference provides access to the newly created document
+            });
     }
 }
 ```
 In the `addUserProfile` method we use a reference to the `this.usersCollection` and provide `UserProfile` data to the `addDoc` function. `addDoc` returns a promise that can be used to respond to the successful addition of the data. Errors can also be caught here.
+
+`addUserProfile` runs later, from a click, outside an injection context, so it calls `addDoc` inside `runInInjectionContext`. Without it, in an application that uses zone.js, Angular keeps reporting pending work for well over a minute after the write and runs extra change detection. [Keeping calls inside an injection context](zones.md#keeping-calls-inside-an-injection-context) explains the pattern.
 
 #### Choosing a document id before writing
 
@@ -216,12 +220,12 @@ import { doc, setDoc } from '@angular/fire/firestore';
 // ...
     async addUserProfileWithId(username: string): Promise<string> {
         const documentReference = doc(this.usersCollection);
-        await setDoc(documentReference, { username });
+        await runInInjectionContext(this.injector, () => setDoc(documentReference, { username }));
         return documentReference.id;
     }
 ```
 
-`this.usersCollection` is the field from the example above this one.
+`this.usersCollection` and `this.injector` are the fields from the example above this one.
 
 ## Learn More
 More information on API methods and other functions can be found on the [Firebase Official Docs](https://firebase.google.com/docs/reference/js/firestore)
