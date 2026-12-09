@@ -20,7 +20,7 @@ When using a Firebase or RxFire API without importing from AngularFire or if Ang
 
 When an application is unstable change-detection, two-way binding, and rehydration may not work as expected—leading to both subtle and non-subtle bugs in your application. Further, server-side rendering (SSR) and static site generation (SSG/pre-rendering) may timeout or render a blank page.
 
-There are a number of situations where AngularFire's Zone wrapping is inconsequential such adding/deleting/updating a document in response to user-input, signing a user in, calling a Cloud Function, etc. So long as no long-lived side-effects are kicked off, your application should be ok. Most Promise based APIs are fairly safe without zone wrapping. 
+A call made in response to user input, such as writing a Firestore document from a click handler, is not exempt. The write succeeds, but in an application that still uses zone.js, Firebase's follow-up work then runs inside Angular's zone, so Angular keeps reporting pending work for well over a minute after the write and runs change detection each time that work fires. Run such calls inside an injection context, as the next section shows.
 
 ## Keeping calls inside an injection context
 
