@@ -207,5 +207,21 @@ export class UserProfileComponent {
 ```
 In the `addUserProfile` method we use a reference to the `this.usersCollection` and provide `UserProfile` data to the `addDoc` function. `addDoc` returns a promise that can be used to respond to the successful addition of the data. Errors can also be caught here.
 
+#### Choosing a document id before writing
+
+To know a new document's id before it is written, for example to store it in another document, call `doc()` with a collection reference and no path. Firebase generates a random id on the client, without a network request, and nothing is written until you pass the reference to `setDoc`. This replaces `createId()` from the compatibility API.
+
+```typescript
+import { doc, setDoc } from '@angular/fire/firestore';
+// ...
+    async addUserProfileWithId(username: string): Promise<string> {
+        const documentReference = doc(this.usersCollection);
+        await setDoc(documentReference, { username });
+        return documentReference.id;
+    }
+```
+
+`this.usersCollection` is the field from the example above this one.
+
 ## Learn More
 More information on API methods and other functions can be found on the [Firebase Official Docs](https://firebase.google.com/docs/reference/js/firestore)
