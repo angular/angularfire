@@ -15,6 +15,7 @@ As a prerequisite, ensure that `AngularFire` has been added to your project as d
 Provide a Data Connect instance in the application's `app.config.ts`. `getDataConnect` takes a connector config that identifies your service, connector, and location; this is generated for you when you set up Data Connect and is also exported from your generated SDK:
 
 ```ts
+import { ApplicationConfig } from '@angular/core';
 import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
 import { provideDataConnect, getDataConnect } from '@angular/fire/data-connect';
 
@@ -30,7 +31,7 @@ export const appConfig: ApplicationConfig = {
     provideDataConnect(() => getDataConnect(connectorConfig)),
     ...
   ],
-  ...,
+  ...
 }
 ```
 
