@@ -17,6 +17,7 @@ As a prerequisite, ensure that `AngularFire` has been added to your project as d
 Provide an AI instance in the application's `app.config.ts`:
 
 ```ts
+import { ApplicationConfig } from '@angular/core';
 import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
 import { provideAI, getAI } from '@angular/fire/ai';
 
@@ -26,7 +27,7 @@ export const appConfig: ApplicationConfig = {
     provideAI(() => getAI()),
     ...
   ],
-  ...,
+  ...
 }
 ```
 

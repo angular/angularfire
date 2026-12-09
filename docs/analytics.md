@@ -17,6 +17,7 @@ As a prerequisite, ensure that `AngularFire` has been added to your project as d
 Provide an Analytics instance in the application's `app.config.ts`:
 
 ```ts
+import { ApplicationConfig } from '@angular/core';
 import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
 import { provideAnalytics, getAnalytics } from '@angular/fire/analytics';
 
@@ -26,7 +27,7 @@ export const appConfig: ApplicationConfig = {
     provideAnalytics(() => getAnalytics()),
     ...
   ],
-  ...,
+  ...
 }
 ```
 
@@ -42,6 +43,8 @@ export class UserProfileComponent {
     ...
 }
 ```
+
+`Analytics` is `null` during server rendering, although its type says `Analytics`, so check it before use.
 
 ## Firebase API
 
