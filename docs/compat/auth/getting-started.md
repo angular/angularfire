@@ -42,6 +42,8 @@ export class AppComponent {
 }
 ```
 
+Google blocks this sign-in inside apps' in-app browsers, such as Instagram's, with a `disallowed_useragent` error. Ask those visitors to open the page in their regular browser.
+
 ## Configuration with Dependency Injection
 
 The AngularFireAuth Module provides several DI tokens to further configure your
