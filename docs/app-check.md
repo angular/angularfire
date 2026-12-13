@@ -33,7 +33,9 @@ export const appConfig: ApplicationConfig = {
 }
 ```
 
-Next inject `AppCheck` it into your component:
+Once App Check is provided, Authentication, Cloud Firestore, Realtime Database, Cloud Storage and callable Cloud Functions send its token with their requests. No other code is needed.
+
+To call App Check's own functions, such as `getToken`, inject `AppCheck` into your component:
 
 ```ts
 import { Component, inject} from '@angular/core';
@@ -44,6 +46,81 @@ export class AppCheckComponent {
   private appCheck = inject(AppCheck);
   ...
 }
+```
+
+## Using App Check with the compat API
+
+There is no compat App Check module. The compat services use the App Check instance that `provideAppCheck` creates, so an app on the compat API sets App Check up with the modular providers:
+
+- Keep `AngularFireModule.initializeApp(...)`, as the compat guide's [Setup](./compat.md#setup) section describes.
+- Add `provideFirebaseApp(() => initializeApp(...))` with the same Firebase configuration object, so that both APIs share one Firebase app.
+- Add `provideAppCheck(...)`.
+
+In a standalone application, add them to `app.config.ts`:
+
+```ts
+import { ApplicationConfig, importProvidersFrom } from '@angular/core';
+import { getApp, initializeApp, provideFirebaseApp } from '@angular/fire/app';
+import { initializeAppCheck, provideAppCheck, ReCaptchaV3Provider } from '@angular/fire/app-check';
+import { AngularFireModule } from '@angular/fire/compat';
+import { AngularFirestoreModule } from '@angular/fire/compat/firestore';
+
+const firebaseConfig = { /* your Firebase configuration */ };
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    importProvidersFrom(
+      AngularFireModule.initializeApp(firebaseConfig),
+      AngularFirestoreModule,
+    ),
+    provideFirebaseApp(() => initializeApp(firebaseConfig)),
+    provideAppCheck(() => initializeAppCheck(getApp(), {
+      provider: new ReCaptchaV3Provider(/* configuration */),
+    })),
+  ],
+};
+```
+
+In an NgModule application the two `provide` functions go in `providers`, not in `imports`:
+
+```ts
+import { NgModule } from '@angular/core';
+import { getApp, initializeApp, provideFirebaseApp } from '@angular/fire/app';
+import { initializeAppCheck, provideAppCheck, ReCaptchaV3Provider } from '@angular/fire/app-check';
+import { AngularFireModule } from '@angular/fire/compat';
+import { AngularFirestoreModule } from '@angular/fire/compat/firestore';
+
+const firebaseConfig = { /* your Firebase configuration */ };
+
+@NgModule({
+  imports: [
+    AngularFireModule.initializeApp(firebaseConfig),
+    AngularFirestoreModule,
+    ...
+  ],
+  providers: [
+    provideFirebaseApp(() => initializeApp(firebaseConfig)),
+    provideAppCheck(() => initializeAppCheck(getApp(), {
+      provider: new ReCaptchaV3Provider(/* configuration */),
+    })),
+  ],
+  ...
+})
+export class AppModule {}
+```
+
+`AngularFireAuth`, `AngularFirestore`, `AngularFireDatabase`, `AngularFireStorage` and `AngularFireFunctions` then send the App Check token with their requests.
+
+`provideFirebaseApp` is required. Without it a production build stops at startup with `NG0201`, and a development build starts and sends no App Check token, without an error.
+
+## Local development and the debug token
+
+In a development build, and on `localhost` in any build, `provideAppCheck` turns on Firebase's App Check debug provider. The provider you configured is not used there. The Firebase SDK prints a debug token in the browser console instead, for you to register in the Firebase console as [Firebase's debug provider guide](https://firebase.google.com/docs/app-check/web/debug-provider) describes.
+
+To use your configured provider locally, set the flag to `false` in `main.ts`, before the application starts:
+
+```ts
+Object.assign(globalThis, { FIREBASE_APPCHECK_DEBUG_TOKEN: false });
 ```
 
 ## Server-side rendering
