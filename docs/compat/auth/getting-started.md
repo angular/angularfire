@@ -44,6 +44,8 @@ export class AppComponent {
 
 Google blocks this sign-in inside apps' in-app browsers, such as Instagram's, with a `disallowed_useragent` error. Ask those visitors to open the page in their regular browser.
 
+`firebase.auth` has no provider class for Apple. To sign in with Apple, pass `new firebase.auth.OAuthProvider('apple.com')` to `signInWithPopup` in place of the Google provider. Apple has to be set up first, as described in Firebase's guide: [Authenticate Using Apple with JavaScript](https://firebase.google.com/docs/auth/web/apple).
+
 ## Configuration with Dependency Injection
 
 The AngularFireAuth Module provides several DI tokens to further configure your
