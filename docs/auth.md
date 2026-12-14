@@ -57,6 +57,33 @@ Update the imports from `import { ... } from 'firebase/auth'` to `import { ... }
 
 [Getting Started](https://firebase.google.com/docs/auth/web/start) | [API Reference](https://firebase.google.com/docs/reference/js/auth)
 
+## Signing in with a provider
+
+To sign in with a provider such as Google or Apple, pass a provider object to `signInWithPopup`. This example shows the sign in with Apple, since its implementation is the less obvious of the two. Firebase has no provider class for Apple, so the example passes Apple's provider id, `apple.com`, to `OAuthProvider`:
+
+```ts
+import { Component, EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
+import { Auth, OAuthProvider, signInWithPopup } from '@angular/fire/auth';
+
+@Component({ ... })
+export class LoginComponent {
+  private auth = inject(Auth);
+  private injector = inject(EnvironmentInjector);
+
+  async signInWithApple() {
+    const provider = new OAuthProvider('apple.com');
+    const result = await runInInjectionContext(this.injector, () => signInWithPopup(this.auth, provider));
+    // result.user is the signed-in user
+  }
+}
+```
+
+`signInWithApple` runs from a click, outside an injection context, so it calls `signInWithPopup` inside `runInInjectionContext`. Without it the sign-in still completes, and a development build logs a warning. See [Keeping calls inside an injection context](./zones.md#keeping-calls-inside-an-injection-context).
+
+A provider that has its own class, such as `GoogleAuthProvider`, is used the same way. Import it from `@angular/fire/auth` and replace the provider line with `const provider = new GoogleAuthProvider();`.
+
+Apple sign-in has to be set up with Apple and enabled in the Firebase console first. Firebase's guide covers both: [Authenticate Using Apple with JavaScript](https://firebase.google.com/docs/auth/web/apple).
+
 ## Server-side Rendering
 
 When Angular renders your app on the server, the server does not know which user is visiting. To render the page as that user, hand their Auth ID token to `initializeBrowserOrServerApp`, which gives you a Firebase app that is already signed in as them on the server, and the ordinary Firebase app in the browser.
