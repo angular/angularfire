@@ -13,6 +13,8 @@ Firebase Authentication integrates tightly with other Firebase services, and it 
 
 [Learn more about Firebase Authentication](https://firebase.google.com/docs/auth)
 
+For ready-made sign-in screens, see [FirebaseUI for Angular](https://github.com/firebase/firebaseui-web#getting-started) (`@firebase-oss/ui-angular`). Its support for AngularFire versions newer than 20 is tracked in [firebase/firebaseui-web#1555](https://github.com/firebase/firebaseui-web/issues/1555). The pull request for it, [firebase/firebaseui-web#1559](https://github.com/firebase/firebaseui-web/pull/1559), currently adds support for AngularFire 21 and 22.
+
 ## Dependency Injection
 
 As a prerequisite, ensure that `AngularFire` has been added to your project as described in the [Quickstart](./install-and-setup.md).
