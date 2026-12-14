@@ -117,23 +117,6 @@ export class AppModule { }
 
 The environment `useEmulators` flag is used to control whenever the app should connect to the emulators, which is usually done in non-production environments.
 
-Also you can opt-in the new way of setting the Cloud Functions [origin](https://firebase.google.com/docs/functions/locations) in Firebase v8 by using the `NEW_ORIGIN_BEHAVIOR` token in conjuction with the already present `ORIGIN` token.
-
-```ts
-import { isDevMode, NgModule } from '@angular/core';
-import { ORIGIN as FUNCTIONS_ORIGIN, NEW_ORIGIN_BEHAVIOR } from '@angular/fire/compat/functions';
-
-@NgModule({
-  // ... Existing configuration
-  providers: [
-    // ... Existing Providers
-    { provide: NEW_ORIGIN_BEHAVIOR, useValue: true },
-    { provide: FUNCTIONS_ORIGIN, useFactory: () => isDevMode() ? undefined : location.origin },
-  ]
-})
-export class AppModule { }
-```
-
 ### 6.0.0 Method
 
 With the exception of the Auth Emulator, the old way of setting the `host` and `port` for each emulator was done using a different set of tokens by passing the entire url path as string.
