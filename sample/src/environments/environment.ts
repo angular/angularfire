@@ -1,13 +1,13 @@
 export const environment = {
     firebase: {
-        apiKey: "AIzaSyBVSy3YpkVGiKXbbxeK0qBnu3-MNZ9UIjA",
-        authDomain: "angularfire2-test.firebaseapp.com",
-        databaseURL: "https://angularfire2-test.firebaseio.com",
-        projectId: "angularfire2-test",
-        storageBucket: "angularfire2-test.appspot.com",
-        messagingSenderId: "920323787688",
-        appId: "1:920323787688:web:2253a0e5eb5b9a8b",
-        measurementId: "G-W20QDV5CZP"
+        apiKey: "demo-api-key",
+        authDomain: "demo-angularfire-sample.firebaseapp.com",
+        databaseURL: "https://demo-angularfire-sample.firebaseio.com",
+        projectId: "demo-angularfire-sample",
+        storageBucket: "demo-angularfire-sample.appspot.com",
+        messagingSenderId: "000000000000",
+        appId: "1:000000000000:web:0000000000000000",
+        measurementId: "G-0000000000"
     },
     emulatorPorts: {
         auth: 9099,
@@ -16,6 +16,6 @@ export const environment = {
         database: 9000,
         storage: 9199,
     },
-    vapidKey: 'BObYLml9CWDGcaj2xQTv6MwjS-R5mRyTlCbfTpflWy3iGHEMTyIhhd0FN6VIFszPoVzwEL_gm7o9ISxpotwKHfE',
-    recaptcha3SiteKey: '6LchwAoqAAAAAMfT_hY2nwI1WXJcBE20DGA_k-A3',
+    vapidKey: 'demo-vapid-key',
+    recaptcha3SiteKey: 'demo-recaptcha3-site-key',
 };

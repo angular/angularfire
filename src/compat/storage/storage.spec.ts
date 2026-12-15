@@ -220,7 +220,7 @@ describe('AngularFireStorage w/options', () => {
 
   beforeEach(() => {
     firebaseAppName = rando();
-    storageBucket = 'angularfire2-test2';
+    storageBucket = 'demo-123-bucket2';
     TestBed.configureTestingModule({
       imports: [
         AngularFireModule.initializeApp(COMMON_CONFIG, rando()),
