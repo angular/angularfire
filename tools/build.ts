@@ -1,5 +1,5 @@
 import { spawn } from 'cross-spawn';
-import { copy, outputFile, readJson, writeFile } from 'fs-extra';
+import { copy, readJson, writeFile } from 'fs-extra';
 import { join, resolve, sep } from 'path';
 import { keys as tsKeys } from 'ts-transformer-keys';
 import * as esbuild from "esbuild";
@@ -414,44 +414,33 @@ const dest = (...args: string[]) => join(process.cwd(), 'dist', 'packages-dist',
 
 const rootPackage = import(join(process.cwd(), 'package.json'));
 
-async function replacePackageCoreVersion() {
-  const root = await rootPackage;
-  const replace = require('replace-in-file');
-  const packageReplacements = await replace({
-    files: dest('package.json'),
-    from: 'ANGULARFIRE2_VERSION',
-    to: root.version,
-  });
-  if (!packageReplacements.some((replacement: ReplaceResult) => replacement.hasChanged)) {
-    throw new Error('No ANGULARFIRE2_VERSION placeholder found in the built package.json, so the package would ship with the placeholder as its version.');
-  }
-  const libraryReplacements = await replace({
-    // Glob patterns need forward slashes even on Windows.
-    files: `${dest().split(sep).join('/')}/**/*.mjs`,
-    from: /ANGULARFIRE2_VERSION/g,
-    to: root.version,
-    // Zero matches should reach the guard below, not replace-in-file's generic rejection.
-    allowEmptyPaths: true,
-  });
-  if (!libraryReplacements.some((replacement: ReplaceResult) => replacement.hasChanged)) {
-    throw new Error('No ANGULARFIRE2_VERSION placeholder found in the built library bundles, so VERSION would ship with the placeholder.');
-  }
-  return [...packageReplacements, ...libraryReplacements];
-}
-
-async function writeVersionOverPlaceholder(root: { version: string }) {
+async function writeVersionOverPlaceholder(files: string, version: string, missingMessage: string) {
   const replace = require('replace-in-file');
   const replacements = await replace({
     // Glob patterns need forward slashes even on Windows.
-    files: `${dest('schematics').split(sep).join('/')}/**/*.js`,
+    files: files.split(sep).join('/'),
     from: /ANGULARFIRE2_VERSION/g,
-    to: root.version,
+    to: version,
     // Zero matches should reach the guard below, not replace-in-file's generic rejection.
     allowEmptyPaths: true,
   });
   if (!replacements.some((replacement: ReplaceResult) => replacement.hasChanged)) {
-    throw new Error('No ANGULARFIRE2_VERSION placeholder found in the compiled schematics — the version pin would ship disabled.');
+    throw new Error(missingMessage);
   }
+}
+
+async function replacePackageCoreVersion() {
+  const root = await rootPackage;
+  await writeVersionOverPlaceholder(
+    dest('package.json'),
+    root.version,
+    'No ANGULARFIRE2_VERSION placeholder found in the built package.json, so the package would ship with the placeholder as its version.',
+  );
+  await writeVersionOverPlaceholder(
+    join(dest(), '**', '*.mjs'),
+    root.version,
+    'No ANGULARFIRE2_VERSION placeholder found in the built library bundles, so VERSION would ship with the placeholder.',
+  );
 }
 
 async function writeSchematicVersions() {
@@ -473,7 +462,7 @@ async function writeSchematicVersions() {
   Object.keys(dependencies.firebaseFunctionsDependencies).forEach(name => {
     dependencies.firebaseFunctionsDependencies[name].version = resolveVersion(name);
   });
-  await outputFile(packagesPath, JSON.stringify(dependencies, null, 2));
+  await writeFile(packagesPath, JSON.stringify(dependencies, null, 2));
 }
 
 function spawnPromise(command: string, args: string[]) {
@@ -526,9 +515,6 @@ const packageNameOf = (importPath: string) =>
   importPath.split('/').slice(0, importPath.startsWith('@') ? 2 : 1).join('/');
 
 async function compileSchematics() {
-  await writeSchematicVersions();
-  const sourceVersionsPath = resolve(src('schematics', 'versions.json'));
-  const builtVersionsPath = resolve(dest('schematics', 'versions.json'));
   const { metafile } = await esbuild.build({
     entryPoints: schematicEntryPoints.map(segments => `${src('schematics', ...segments)}.ts`),
     format: "cjs",
@@ -540,19 +526,11 @@ async function compileSchematics() {
     minify: true,
     platform: "node",
     target: "es2016",
-    external: externalPackages,
+    external: [...externalPackages, '*/versions.json'],
     alias: {
       "@angular-devkit/schematics/tasks/index.js": "@angular-devkit/schematics/tasks",
       "jsonc-parser": "jsonc-parser/lib/esm/main.js",
     },
-    plugins: [{
-      name: 'resolved-schematic-versions',
-      setup(build) {
-        build.onResolve({ filter: /(?:^|\/)versions\.json$/ }, args =>
-          resolve(args.resolveDir, args.path) === sourceVersionsPath ? { path: builtVersionsPath } : null
-        );
-      },
-    }],
     outdir: dest('schematics'),
     metafile: true,
   });
@@ -604,7 +582,12 @@ async function compileSchematics() {
     copy(src('schematics', 'add', 'schema.json'), dest('schematics', 'add', 'schema.json')),
     copy(src('schematics', 'setup', 'schema.json'), dest('schematics', 'setup', 'schema.json')),
   ]);
-  await writeVersionOverPlaceholder(await rootPackage);
+  await writeSchematicVersions();
+  await writeVersionOverPlaceholder(
+    join(dest('schematics'), '**', '*.js'),
+    (await rootPackage).version,
+    'No ANGULARFIRE2_VERSION placeholder found in the compiled schematics — the version pin would ship disabled.',
+  );
   await loadCompiledSchematics();
 }
 

@@ -8,9 +8,7 @@ import 'jasmine';
 
 const distRoot = join(process.cwd(), 'dist', 'packages-dist');
 const readJsonFile = (filePath: string) => JSON.parse(readFileSync(filePath, 'utf-8'));
-const loadBuiltModule = (Module as unknown as { createRequire: (filename: string) => NodeRequire }).createRequire(
-  join(process.cwd(), 'package.json')
-);
+const loadBuiltModule = Module.createRequire(join(process.cwd(), 'package.json'));
 
 describe('built package', () => {
 
@@ -31,7 +29,7 @@ describe('built package', () => {
     }
   });
 
-  it('inlines resolved versions into compiled schematics', () => {
+  it('loads resolved versions in compiled schematics', () => {
     const schematicVersions = readJsonFile(join(distRoot, 'schematics', 'versions.json'));
     const { ngUpdate } = loadBuiltModule(join(distRoot, 'schematics', 'update', 'v7', 'index.js'));
     expect(typeof ngUpdate).toBe('function');
@@ -47,7 +45,7 @@ describe('built package', () => {
     }, null, 2));
     tree.create('angular.json', JSON.stringify({ projects: {} }, null, 2));
 
-    const context = { addTask: () => ({} as any) } as unknown as SchematicContext;
+    const context = { addTask: () => ({}) } as unknown as SchematicContext;
     ngUpdate()(tree, context);
 
     const updatedPackage = JSON.parse(tree.readText('package.json'));
