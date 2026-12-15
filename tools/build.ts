@@ -1,9 +1,9 @@
-import { spawn } from 'cross-spawn';
-import { copy, readJson, writeFile } from 'fs-extra';
 import { join, resolve, sep } from 'path';
-import { keys as tsKeys } from 'ts-transformer-keys';
+import { spawn } from 'cross-spawn';
 import * as esbuild from "esbuild";
+import { copy, readJson, writeFile } from 'fs-extra';
 import type { ReplaceResult } from 'replace-in-file';
+import { keys as tsKeys } from 'ts-transformer-keys';
 import * as ts from 'typescript';
 
 enum LogLevel {
@@ -508,9 +508,11 @@ const isPackageSubpath = (path: string) => externalPackages.some(name => path.st
  * builder is loaded by @angular-devkit/architect without that loader, so every package its bundles
  * require must be declared in src/package.json. */
 const builderEntryPoints = schematicEntryPoints.filter(([first]) => first === 'deploy');
-// The installed @types/node predates module.isBuiltin, so the list is read untyped.
-const nodeModule: { builtinModules: string[] } = require('module');
-const isNodeBuiltin = (importPath: string) => nodeModule.builtinModules.includes(importPath.replace(/^node:/, ''));
+const isNodeBuiltin = (importPath: string) => {
+  // The installed @types/node predates module.isBuiltin, so the list is read untyped.
+  const nodeModule: { builtinModules: string[] } = require('module');
+  return nodeModule.builtinModules.includes(importPath.replace(/^node:/, ''));
+};
 const packageNameOf = (importPath: string) =>
   importPath.split('/').slice(0, importPath.startsWith('@') ? 2 : 1).join('/');
 
@@ -588,14 +590,14 @@ async function compileSchematics() {
     (await rootPackage).version,
     'No ANGULARFIRE2_VERSION placeholder found in the compiled schematics — the version pin would ship disabled.',
   );
-  await loadCompiledSchematics();
+  loadCompiledSchematics();
 }
 
 /**
  * Loads every compiled schematic entry point, so a bundle that cannot even be required fails the
  * build instead of shipping.
  */
-async function loadCompiledSchematics() {
+function loadCompiledSchematics() {
   const failures: string[] = [];
   for (const segments of schematicEntryPoints) {
     try {
@@ -604,7 +606,7 @@ async function loadCompiledSchematics() {
         failures.push(`  ${join(...segments)}.js: loaded but exported nothing`);
       }
     } catch (error) {
-      failures.push(`  ${join(...segments)}.js: ${error}`);
+      failures.push(`  ${join(...segments)}.js: ${String(error)}`);
     }
   }
   if (failures.length) {
