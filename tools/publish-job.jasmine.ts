@@ -14,7 +14,6 @@ interface FakeActionsOptions {
   distTagReads: (DistTags | Error)[];
   // Leave out to make any read of the repository's tags fail the spec.
   gitTags?: string[];
-  npmFails?: boolean;
   // The commit being published, and main's history as each commit's full list of ancestors.
   commit?: string;
   history?: Record<string, string[]>;
@@ -23,7 +22,6 @@ interface FakeActionsOptions {
 interface FakeRecord {
   logs: string[];
   outputs: Record<string, string>;
-  commands: string[];
   sleeps: number;
 }
 
@@ -31,10 +29,10 @@ const unreadable = (url: string) => new Error(`Could not read ${url}: fetch fail
 const distTagsUrl = 'https://registry.npmjs.org/-/package/@angular/fire/dist-tags';
 
 /** A publish job with no network, no git, no npm and a clock that only `sleep` moves. */
-function fakeActions({ version, distTagReads, gitTags, npmFails = false, commit = '', history = {} }: FakeActionsOptions) {
+function fakeActions({ version, distTagReads, gitTags, commit = '', history = {} }: FakeActionsOptions) {
   let clock = 0;
   const reads = [...distTagReads];
-  const record: FakeRecord = { logs: [], outputs: {}, commands: [], sleeps: 0 };
+  const record: FakeRecord = { logs: [], outputs: {}, sleeps: 0 };
   const actions = {
     version: () => version,
     fetchDistTags: async () => {
@@ -60,12 +58,6 @@ function fakeActions({ version, distTagReads, gitTags, npmFails = false, commit 
       return matches[0];
     },
     isAncestor: (ancestor: string, descendant: string) => ancestor === descendant || (history[descendant] ?? []).includes(ancestor),
-    run: (command: string, args: string[]) => {
-      record.commands.push([command, ...args].join(' '));
-      if (npmFails) {
-        throw new Error('npm error code E400');
-      }
-    },
     sleep: async (seconds: number) => {
       clock += seconds * 1000;
       record.sleeps++;
@@ -82,7 +74,6 @@ function fakeActions({ version, distTagReads, gitTags, npmFails = false, commit 
 }
 
 const tagsAfter21 = ['20.0.3', '20.1.0', '21.0.0-rc.1', '21.0.0'];
-const moveNextCommand = 'npm dist-tag add @angular/fire@21.0.0 next --registry https://wombat-dressing-room.appspot.com';
 
 describe('publish-job.js canary-check', () => {
   // main: aaaaaaa1, then bbbbbbb2, then ccccccc3. ddddddd4 is on no line of main's history.
@@ -126,11 +117,18 @@ describe('publish-job.js canary-check', () => {
 
 describe('publish-job.js release-tag', () => {
 
-  it('publishes a new major to latest', async () => {
+  it('publishes a new major to latest and advances next when next is behind', async () => {
     const { actions, record } = fakeActions({ version: '21.0.0', distTagReads: [{ latest: '20.1.0', next: '21.0.0-rc.1' }], gitTags: tagsAfter21 });
     expect(await publishJob.runStep('release-tag', [], actions)).toBe(0);
+    expect(record.outputs).toEqual({ tag: 'latest', move_next: 'true' });
+    expect(record.logs).toEqual(['Publishing 21.0.0 under latest and advancing next.']);
+  });
+
+  it('publishes a latest patch without advancing a higher next', async () => {
+    const { actions, record } = fakeActions({ version: '21.0.1', distTagReads: [{ latest: '21.0.0', next: '21.1.0-rc.0' }], gitTags: [...tagsAfter21, '21.0.1'] });
+    expect(await publishJob.runStep('release-tag', [], actions)).toBe(0);
     expect(record.outputs).toEqual({ tag: 'latest' });
-    expect(record.logs).toEqual(['Publishing 21.0.0 under latest.']);
+    expect(record.logs).toEqual(['Publishing 21.0.1 under latest.']);
   });
 
   it('publishes an older major to its lts tag and says what outranks it', async () => {
@@ -187,53 +185,18 @@ describe('publish-job.js wait', () => {
     expect(record.logs).toEqual(['npm lists 21.0.0 as latest, 30s after publishing.']);
   });
 
-  it('fails after 20 minutes for latest, printing the command that moves next', async () => {
-    const { actions, record } = fakeActions({ version: '21.0.0', distTagReads: [stale] });
-    expect(await publishJob.runStep('wait', ['latest'], actions)).toBe(1);
-    expect(record.sleeps).toBe(80);
-    expect(record.outputs).toEqual({});
-    expect(record.logs[0]).toMatch(/^::warning::npm does not list 21\.0\.0 as latest 20 minutes after publishing/);
-    expect(record.logs[1]).toBe('::error::next was not moved to 21.0.0. Once npm lists 21.0.0, publish rights are required to run: npm dist-tag add @angular/fire@21.0.0 next');
-  });
-
-  it('only warns after 20 minutes for any other tag', async () => {
-    const { actions, record } = fakeActions({ version: '21.0.1-canary.2', distTagReads: [stale] });
-    expect(await publishJob.runStep('wait', ['canary'], actions)).toBe(0);
-    expect(record.outputs).toEqual({});
-    expect(record.logs.length).toBe(1);
-    expect(record.logs[0]).toMatch(/^::warning::/);
-  });
-});
-
-describe('publish-job.js move-next', () => {
-
-  it('moves next up to the release', async () => {
-    const { actions, record } = fakeActions({ version: '21.0.0', distTagReads: [{ latest: '21.0.0', next: '21.0.0-rc.1' }] });
-    expect(await publishJob.runStep('move-next', [], actions)).toBe(0);
-    expect(record.commands).toEqual([moveNextCommand]);
-  });
-
-  it('leaves a higher next alone', async () => {
-    const { actions, record } = fakeActions({ version: '21.0.1', distTagReads: [{ latest: '21.0.1', next: '21.1.0-rc.0' }] });
-    expect(await publishJob.runStep('move-next', [], actions)).toBe(0);
-    expect(record.commands).toEqual([]);
-    expect(record.logs).toEqual(['Not moving next, because it is 21.1.0-rc.0.']);
-  });
-
-  it('prints the command that moves next on every failure', async () => {
-    const fix = 'Publish rights are required to move it with: npm dist-tag add @angular/fire@21.0.0 next';
-    const failures: [FakeActionsOptions, string][] = [
-      [{ version: '21.0.0', distTagReads: [unreadable(distTagsUrl)] }, `::error::Could not read ${distTagsUrl}: fetch failed (ENOTFOUND). So next was not checked. ${fix}`],
-      [{ version: '21.0.0', distTagReads: [{ latest: '21.0.0', next: '21.0.0-rc.1' }], npmFails: true }, `::error::21.0.0 is published, but next was not moved to it. ${fix}`],
-    ];
-    for (const [options, error] of failures) {
-      const { actions, record } = fakeActions(options);
-      expect(await publishJob.runStep('move-next', [], actions)).toBe(1);
-      expect(record.logs).toEqual([error]);
+  it('only warns after 20 minutes when npm has not listed the version', async () => {
+    const cases: [string, string][] = [['21.0.0', 'latest'], ['21.0.1-canary.2', 'canary']];
+    for (const [version, tag] of cases) {
+      const { actions, record } = fakeActions({ version, distTagReads: [stale] });
+      expect(await publishJob.runStep('wait', [tag], actions)).toBe(0);
+      expect(record.sleeps).toBe(80);
+      expect(record.outputs).toEqual({});
+      expect(record.logs.length).toBe(1);
+      expect(record.logs[0]).toMatch(new RegExp(`^::warning::npm does not list ${version.replace(/\./g, '\\.')} as ${tag} 20 minutes after publishing`));
     }
   });
 });
-
 
 describe('publish-job.js actions', () => {
   const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-c', 'user.name=spec', '-c', 'user.email=spec@example.com', ...args], { cwd, encoding: 'utf8' }).trim();

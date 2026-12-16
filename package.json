@@ -3,7 +3,6 @@
   "version": "21.0.0",
   "description": "Angular + Firebase = ❤️",
   "publishConfig": {
-    "registry": "https://wombat-dressing-room.appspot.com",
     "access": "public"
   },
   "private": true,
