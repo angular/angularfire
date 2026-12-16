@@ -4,7 +4,6 @@ const { appendFileSync, readFileSync } = require('fs');
 const { highestReleaseAbove, movesNext, publishedUnder, releaseTag } = require('./release-tag.js');
 
 const DIST_TAGS_URL = 'https://registry.npmjs.org/-/package/@angular/fire/dist-tags';
-const WOMBAT_URL = 'https://wombat-dressing-room.appspot.com';
 // npm lists a version only after its publish-time malware scan.
 const WAIT_SECONDS = 1200;
 const POLL_SECONDS = 15;
@@ -37,7 +36,6 @@ const actions = {
   fetchDistTags,
   gitTags: () => git(['ls-remote', '--tags', '--refs', repositoryUrl()], { encoding: 'utf8' })
     .split('\n').filter(line => line).map(line => line.replace(/.*refs\/tags\//, '')),
-  run: (command, args) => execFileSync(command, args, { stdio: 'inherit' }),
   commit: () => process.env.GITHUB_SHA,
   cloneHistory: () => git(['clone', '--quiet', '--bare', '--filter=tree:0', repositoryUrl(), 'history.git']),
   resolveCommit: abbreviation => git(['-C', 'history.git', 'rev-parse', '--verify', '--quiet', `${abbreviation}^{commit}`], { encoding: 'utf8' }).trim(),
@@ -85,9 +83,10 @@ async function checkCanary(actions) {
 }
 
 /**
- * Chooses the dist-tag a tagged release publishes under and sets the step output `tag`. On a re-run
- * of a release npm already lists, also sets `published`, so the job skips `npm publish` and goes on
- * to the steps after it.
+ * Chooses the dist-tag a tagged release publishes under and sets the step output `tag`. When a
+ * `latest` release should also advance `next`, sets `move_next=true` so the OSS Exit Gate manifest
+ * publishes under both tags atomically. On a re-run of a release npm already lists, sets
+ * `published=true` so the job skips publishing and goes on to `wait`.
  */
 async function chooseReleaseTag(actions) {
   const version = actions.version();
@@ -105,14 +104,19 @@ async function chooseReleaseTag(actions) {
   if (tag.endsWith('-lts')) {
     actions.log(`::warning::${version} goes to ${tag}, not latest, because it does not rank above ${highestReleaseAbove(version, distTags, gitTags)}.`);
   }
+  if (tag === 'latest' && movesNext(version, distTags)) {
+    actions.log(`Publishing ${version} under latest and advancing next.`);
+    actions.setOutput('tag', tag);
+    actions.setOutput('move_next', 'true');
+    return;
+  }
   actions.log(`Publishing ${version} under ${tag}.`);
   actions.setOutput('tag', tag);
 }
 
 /**
  * Waits until npm lists the published version under `tag`, holding the publish queue so the next
- * publish reads it, and sets the step output `listed`. Fails on timeout only for `latest`, since
- * `next` then cannot be moved.
+ * publish reads it, and sets the step output `listed`.
  */
 async function waitUntilListed(actions, tag) {
   const version = actions.version();
@@ -127,34 +131,12 @@ async function waitUntilListed(actions, tag) {
     await actions.sleep(POLL_SECONDS);
   }
   actions.log(`::warning::npm does not list ${version} as ${tag} ${WAIT_SECONDS / 60} minutes after publishing, so the next publish may read the previous ${tag}.`);
-  if (tag === 'latest') {
-    throw new Error(`next was not moved to ${version}. Once npm lists ${version}, publish rights are required to run: npm dist-tag add @angular/fire@${version} next`);
-  }
-}
-
-/** Moves `next` up to a release npm now lists as `latest`, unless `next` is already higher. */
-async function moveNext(actions) {
-  const version = actions.version();
-  const fix = `Publish rights are required to move it with: npm dist-tag add @angular/fire@${version} next`;
-
-  let distTags;
-  try { distTags = await actions.fetchDistTags(); }
-  catch (error) { throw new Error(`${error.message} So next was not checked. ${fix}`); }
-
-  if (!movesNext(version, distTags)) {
-    actions.log(`Not moving next, because it is ${distTags.next}.`);
-    return;
-  }
-
-  try { actions.run('npm', ['dist-tag', 'add', `@angular/fire@${version}`, 'next', '--registry', WOMBAT_URL]); }
-  catch { throw new Error(`${version} is published, but next was not moved to it. ${fix}`); }
 }
 
 const steps = {
   'canary-check': actions => checkCanary(actions),
   'release-tag': actions => chooseReleaseTag(actions),
   'wait': (actions, tag) => waitUntilListed(actions, tag),
-  'move-next': actions => moveNext(actions),
 };
 
 /** Runs one step, turning a thrown error into an `::error::` line and exit code 1. */
