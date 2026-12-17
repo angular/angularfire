@@ -11,7 +11,7 @@ by conforming to Angular conventions.
 - **Angular-aware Firebase APIs** - Called in an injection context, [AngularFire's wrapped APIs](docs/wrappers.md) make SSR and pre-rendering wait for your data and keep Firebase's background work from triggering extra change detection.
 - **Observable based** - Utilize RxJS rather than callbacks for real-time streams.
 - **NgRx friendly API** - Integrate with NgRx using AngularFire's action based APIs.
-- **Lazy-loading** - AngularFire dynamically imports much of Firebase, reducing the time to load your app.
+- **Lazy-loading** - Keep a product such as Firestore out of your app's initial download and [load it only when it's needed](docs/firestore.md#loading-firestore-lazily).
 - **Google Analytics** - Zero-effort Angular Router awareness in Google Analytics.
 - **Router Guards** - Guard your Angular routes with built-in Firebase Authentication checks.
 
