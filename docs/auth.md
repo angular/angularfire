@@ -22,14 +22,14 @@ As a prerequisite, ensure that `AngularFire` has been added to your project as d
 Provide an Auth instance in the application's `app.config.ts`:
 
 ```ts
-import { ApplicationConfig } from '@angular/core';
-import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
+import { ApplicationConfig, inject } from '@angular/core';
+import { FirebaseApp, provideFirebaseApp, initializeApp } from '@angular/fire/app';
 import { provideAuth, getAuth } from '@angular/fire/auth';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideFirebaseApp(() => initializeApp({ ... })),
-    provideAuth(() => getAuth()),
+    provideAuth(() => getAuth(inject(FirebaseApp))),
     ...
   ],
   ...

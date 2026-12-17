@@ -17,14 +17,14 @@ As a prerequisite, ensure that `AngularFire` has been added to your project as d
 Provide a Performance instance in the application's `app.config.ts`:
 
 ```ts
-import { ApplicationConfig } from '@angular/core';
-import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
+import { ApplicationConfig, inject } from '@angular/core';
+import { FirebaseApp, provideFirebaseApp, initializeApp } from '@angular/fire/app';
 import { providePerformance, getPerformance } from '@angular/fire/performance';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideFirebaseApp(() => initializeApp({ ... })),
-    providePerformance(() => getPerformance()),
+    providePerformance(() => getPerformance(inject(FirebaseApp))),
     ...
   ],
   ...
