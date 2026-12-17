@@ -525,3 +525,28 @@ export const appConfig: ApplicationConfig = {
   ]
 }
 ```
+
+## Signing in to a tenant
+
+With [Identity Platform multi-tenancy](https://cloud.google.com/identity-platform/docs/multi-tenancy-authentication), set `tenantId` on the Auth instance to the ID of your tenant, inside the function passed to `provideAuth`:
+
+```ts
+import { ApplicationConfig, inject } from '@angular/core';
+import { FirebaseApp, provideFirebaseApp, initializeApp } from '@angular/fire/app';
+import { getAuth, provideAuth } from '@angular/fire/auth';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideFirebaseApp(() => initializeApp({ ... })),
+    provideAuth(() => {
+      const auth = getAuth(inject(FirebaseApp));
+      auth.tenantId = 'your-tenant-id';
+      return auth;
+    }),
+  ]
+}
+```
+
+Sign-in requests then carry the tenant ID. To read the tenant ID from one of your own services, call `inject()` inside that function.
+
+The `TENANT_ID` injection token belongs to the [compatibility API](./compat/auth/getting-started.md#tenant) and has no effect on `provideAuth`.
