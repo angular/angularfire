@@ -161,8 +161,8 @@ export class AppModule { }
 ## UI Libraries
 
 [FirebaseUI for Angular](https://github.com/firebase/firebaseui-web#getting-started) (`@firebase-oss/ui-angular`) is Firebase's official set of ready-made sign-in screens.
-- It's built on the modular API, so add `provideFirebaseApp(...)` and `provideAuth(...)` to your app, with the same configuration object you pass to `AngularFireModule.initializeApp(...)`. Its support for AngularFire versions newer than 20 is tracked in [firebase/firebaseui-web#1555](https://github.com/firebase/firebaseui-web/issues/1555).
-- The pull request for it, [firebase/firebaseui-web#1559](https://github.com/firebase/firebaseui-web/pull/1559), currently adds support for AngularFire 21 and 22.
+
+It's built on the modular API, so add `provideFirebaseApp(...)` and `provideAuth(...)` to your app, with the same configuration object you pass to `AngularFireModule.initializeApp(...)`.
 
 ## Cordova
 
