@@ -78,7 +78,7 @@ export class LoginComponent {
 }
 ```
 
-`signInWithApple` runs from a click, outside an injection context, so it calls `signInWithPopup` inside `runInInjectionContext`. Without it the sign-in still completes, and a development build logs a warning. See [Keeping calls inside an injection context](./zones.md#keeping-calls-inside-an-injection-context).
+`signInWithApple` runs from a click, outside an injection context, so it calls `signInWithPopup` inside `runInInjectionContext`. Without it the sign-in still completes, and a development build logs a warning. See [Keeping calls inside an injection context](./wrappers.md#keeping-calls-inside-an-injection-context).
 
 A provider that has its own class, such as `GoogleAuthProvider`, is used the same way. Import it from `@angular/fire/auth` and replace the provider line with `const provider = new GoogleAuthProvider();`.
 
