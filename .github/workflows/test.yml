@@ -101,7 +101,7 @@ jobs:
         uses: actions/setup-java@1bcf9fb12cf4aa7d266a90ae39939e61372fe520 # v5.4.0
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '25'
       - name: Install deps
         run: npm ci
       - name: Download Artifacts
@@ -132,7 +132,7 @@ jobs:
         uses: actions/setup-java@1bcf9fb12cf4aa7d266a90ae39939e61372fe520 # v5.4.0
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '25'
       - name: Install deps
         run: |
           npm ci
@@ -182,7 +182,7 @@ jobs:
         uses: actions/setup-java@1bcf9fb12cf4aa7d266a90ae39939e61372fe520 # v5.4.0
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '25'
       - name: Test headless
         run: npm run test:chrome-headless
         # Tests are flaky on Windows
