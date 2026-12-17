@@ -33,7 +33,7 @@ export const appConfig: ApplicationConfig = {
 }
 ```
 
-Once App Check is provided, Authentication, Cloud Firestore, Realtime Database, Cloud Storage and callable Cloud Functions send its token with their requests. No other code is needed.
+Once App Check is provided, Authentication, Cloud Firestore, Realtime Database, Cloud Storage and callable Cloud Functions send its token with their requests. No other code is needed, unless you [load Firestore lazily](./firestore.md#loading-firestore-lazily).
 
 To call App Check's own functions, such as `getToken`, inject `AppCheck` into your component:
 
