@@ -18,14 +18,14 @@ by conforming to Angular conventions.
 ## Example use
 
 ```ts
-import { ApplicationConfig } from '@angular/core';
-import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
+import { ApplicationConfig, inject } from '@angular/core';
+import { FirebaseApp, provideFirebaseApp, initializeApp } from '@angular/fire/app';
 import { getFirestore, provideFirestore } from '@angular/fire/firestore';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideFirebaseApp(() => initializeApp({ /* ...your Firebase config... */ })),
-    provideFirestore(() => getFirestore()),
+    provideFirestore(() => getFirestore(inject(FirebaseApp))),
     // ...
   ],
   // ...

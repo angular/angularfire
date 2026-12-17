@@ -15,14 +15,14 @@ As a prerequisite, ensure that `AngularFire` has been added to your project as d
 Provide a Cloud Messaging instance in the application's `app.config.ts`:
 
 ```ts
-import { ApplicationConfig } from '@angular/core';
-import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
+import { ApplicationConfig, inject } from '@angular/core';
+import { FirebaseApp, provideFirebaseApp, initializeApp } from '@angular/fire/app';
 import { provideMessaging, getMessaging } from '@angular/fire/messaging';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideFirebaseApp(() => initializeApp({ ... })),
-    provideMessaging(() => getMessaging()),
+    provideMessaging(() => getMessaging(inject(FirebaseApp))),
     ...
   ],
   ...
