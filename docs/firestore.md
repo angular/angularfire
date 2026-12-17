@@ -227,5 +227,52 @@ import { doc, setDoc } from '@angular/fire/firestore';
 
 `this.usersCollection` and `this.injector` are the fields from the example above this one.
 
+## Loading Firestore lazily
+
+To keep Firestore out of the initial download, leave `provideFirestore` out of `app.config.ts` and get the instance in a component that only a [`@defer` block](https://angular.dev/guide/templates/defer) uses:
+
+```ts
+import { AsyncPipe } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { FirebaseApp } from '@angular/fire/app';
+import { collection, collectionData, getFirestore } from '@angular/fire/firestore';
+
+@Component({
+  selector: 'app-items',
+  imports: [AsyncPipe],
+  template: `
+    @for (item of items$ | async; track $index) {
+      <p>{{ item['name'] }}</p>
+    }
+  `,
+})
+export class ItemsComponent {
+  private firestore = getFirestore(inject(FirebaseApp));
+  items$ = collectionData(collection(this.firestore, 'items'));
+}
+```
+
+```ts
+import { Component } from '@angular/core';
+import { ItemsComponent } from './items.component';
+
+@Component({
+  selector: 'app-home',
+  imports: [ItemsComponent],
+  template: `
+    @defer {
+      <app-items />
+    } @placeholder {
+      <p>Loading...</p>
+    }
+  `,
+})
+export class HomeComponent {}
+```
+
+The browser downloads Firestore when the block loads. If code that is part of the initial download, such as `app.config.ts`, also imports from `@angular/fire/firestore`, Firestore goes back into the initial download.
+
+With server-side rendering, the server renders only the placeholder of a plain `@defer` block. To have it render the data too, add a [hydrate trigger](https://angular.dev/guide/incremental-hydration), for example `@defer (hydrate on idle)`.
+
 ## Learn More
 More information on API methods and other functions can be found on the [Firebase Official Docs](https://firebase.google.com/docs/reference/js/firestore)
