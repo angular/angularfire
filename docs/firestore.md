@@ -65,33 +65,40 @@ import { field as liteField, execute as liteExecute } from '@angular/fire/firest
 Choose the Lite path when using Firestore Lite. Inject `Firestore`, create a pipeline with `firestore.pipeline()`, then pass it to `execute()`:
 
 ```ts
-import { inject, Component } from '@angular/core';
+import { Component, EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
 import { Firestore } from '@angular/fire/firestore/lite';
 import { execute, field, greaterThan } from '@angular/fire/firestore/lite/pipelines';
 
 @Component({ ... })
 class BooksComponent {
   private firestore = inject(Firestore);
+  private injector = inject(EnvironmentInjector);
 
   loadBooksChained() {
-    // Method Chaining
-    const pipeline = this.firestore.pipeline()
-      .collection('books')
-      .where(field('rating').greaterThan(4.5));
+    return runInInjectionContext(this.injector, () => {
+      // Method Chaining
+      const pipeline = this.firestore.pipeline()
+        .collection('books')
+        .where(field('rating').greaterThan(4.5));
 
-    return execute(pipeline);
+      return execute(pipeline);
+    });
   }
 
   loadBooksFunctional() {
-    // Functional Approach
-    const pipeline = this.firestore.pipeline()
-      .collection('books')
-      .where(greaterThan(field('rating'), 4.5));
+    return runInInjectionContext(this.injector, () => {
+      // Functional Approach
+      const pipeline = this.firestore.pipeline()
+        .collection('books')
+        .where(greaterThan(field('rating'), 4.5));
 
-    return execute(pipeline);
+      return execute(pipeline);
+    });
   }
 }
 ```
+
+Methods like these often run later, for example from a click, outside an injection context, so they build and execute the pipeline inside `runInInjectionContext`. [Keeping calls inside an injection context](wrappers.md#keeping-calls-inside-an-injection-context) explains the pattern.
 
 Pipelines require a Firestore Enterprise edition database. Standard edition is limited to Firestore Core operations. See Firebase's [edition comparison](https://firebase.google.com/docs/firestore/compare-editions-for-native-mode), [getting started with pipelines](https://firebase.google.com/docs/firestore/pipelines/get-started-with-pipelines?hl=en), and [performing joins with sub-pipelines](https://firebase.google.com/docs/firestore/pipelines/perform-joins-with-sub-pipelines).
 
