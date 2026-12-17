@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 import Module from 'module';
 import { join } from 'path';
 import { VERSION } from '@angular/fire';
-import { HostTree, SchematicContext } from '@angular-devkit/schematics';
+import { HostTree } from '@angular-devkit/schematics';
 import { valid as semverValid } from 'semver';
 import 'jasmine';
 
@@ -45,7 +45,7 @@ describe('built package', () => {
     }, null, 2));
     tree.create('angular.json', JSON.stringify({ projects: {} }, null, 2));
 
-    const context = { addTask: () => ({}) } as unknown as SchematicContext;
+    const context = { addTask: () => ({}) };
     ngUpdate()(tree, context);
 
     const updatedPackage = JSON.parse(tree.readText('package.json'));
@@ -54,6 +54,21 @@ describe('built package', () => {
       expect(updatedPackage.dependencies[pkg]).not.toBe('0.0.0');
       expect(updatedPackage.dependencies[pkg]).toBe(expectedVersion);
     }
+  });
+
+  it('runs the compiled ng add schematic through to its install tasks', () => {
+    const { ngAdd } = loadBuiltModule(join(distRoot, 'schematics', 'add', 'index.js'));
+    const tree = new HostTree();
+    tree.create('package.json', JSON.stringify({ name: 'test-app', dependencies: {} }, null, 2));
+
+    const scheduledTasks: string[] = [];
+    const context = {
+      addTask: (task: { toConfiguration: () => { name: string } }) => scheduledTasks.push(task.toConfiguration().name),
+      logger: { info: () => undefined, warn: () => undefined },
+    };
+    ngAdd({})(tree, context);
+
+    expect(scheduledTasks).toEqual(['node-package', 'run-schematic']);
   });
 
   it('replaces ANGULARFIRE2_VERSION in compiled schematics', () => {
