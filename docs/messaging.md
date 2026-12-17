@@ -140,7 +140,7 @@ export class FcmService {
       .register("/assets/firebase-messaging-sw.js", { type: "module" });
 
     /* Run `register` inside an injection context. Outside one AngularFire cannot wrap it, and
-     * warns. See `zones.md` for what wrapping adds. */
+     * warns. See `wrappers.md` for what wrapping adds. */
     runInInjectionContext(this.injector, () =>
       register(this.msg, {
         vapidKey: `an optional public VAPID key you generate for your Firebase project`,

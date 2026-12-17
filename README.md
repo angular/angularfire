@@ -8,7 +8,7 @@ by conforming to Angular conventions.
 <strong><pre>ng add @angular/fire</pre></strong>
 
 - **Dependency injection** - Provide and Inject Firebase services in your components.
-- **Zone.js wrappers** - Stable zones allow proper functionality of service workers, forms, SSR, and pre-rendering.
+- **Angular-aware Firebase APIs** - Called in an injection context, [AngularFire's wrapped APIs](docs/wrappers.md) make SSR and pre-rendering wait for your data and keep Firebase's background work from triggering extra change detection.
 - **Observable based** - Utilize RxJS rather than callbacks for real-time streams.
 - **NgRx friendly API** - Integrate with NgRx using AngularFire's action based APIs.
 - **Lazy-loading** - AngularFire dynamically imports much of Firebase, reducing the time to load your app.
