@@ -5,6 +5,7 @@
 > **NOTE**: [AngularFire has a new tree-shakable API](../../../README.md#developer-guide), you're looking at the documentation for the compatability version of the library. [See the v7 upgrade guide for more information on this change.](../../version-7-upgrade.md).
 
 ```ts
+import { Routes } from '@angular/router';
 import { AngularFireAuthGuard } from '@angular/fire/compat/auth-guard';
 
 export const routes: Routes = [
@@ -15,7 +16,7 @@ export const routes: Routes = [
 
 ## Customizing the behavior of `AngularFireAuthGuard`
 
-To customize the behavior of `AngularFireAuthGuard`, you can pass an RXJS pipe through the route data's `authGuardPipe` key.
+To customize the behavior of `AngularFireAuthGuard`, pass a function that returns an RxJS pipe through the route data's `authGuardPipe` key. Passing the pipe itself fails with `TypeError: Unable to lift unknown Observable type`.
 
 The `auth-guard` module provides the following pre-built pipes:
 
@@ -31,12 +32,13 @@ The `auth-guard` module provides the following pre-built pipes:
 Example use:
 
 ```ts
-import { AngularFireAuthGuard, hasCustomClaim, redirectUnauthorizedTo, redirectLoggedInTo } from '@angular/fire/compat/auth-guard';
+import { Routes } from '@angular/router';
+import { AngularFireAuthGuard, AuthPipeGenerator, hasCustomClaim, redirectUnauthorizedTo, redirectLoggedInTo } from '@angular/fire/compat/auth-guard';
 
 const adminOnly = () => hasCustomClaim('admin');
 const redirectUnauthorizedToLogin = () => redirectUnauthorizedTo(['login']);
 const redirectLoggedInToItems = () => redirectLoggedInTo(['items']);
-const belongsToAccount = (next) => hasCustomClaim(`account-${next.params.id}`);
+const belongsToAccount: AuthPipeGenerator = next => hasCustomClaim(`account-${next.params['id']}`);
 
 export const routes: Routes = [
     { path: '',      component: AppComponent },
@@ -50,6 +52,7 @@ export const routes: Routes = [
 Use the provided `canActivate` helper and spread syntax to make your routes more readable:
 
 ```ts
+import { Routes } from '@angular/router';
 import { canActivate } from '@angular/fire/compat/auth-guard';
 
 export const routes: Routes = [
@@ -67,13 +70,14 @@ export const routes: Routes = [
 
 ```ts
 import { map } from 'rxjs/operators';
+import { AuthPipeGenerator } from '@angular/fire/compat/auth-guard';
 
 // This pipe redirects a user to their "profile edit" page or the "login page" if they're unauthenticated
 // { path: 'profile', ...canActivate(redirectToProfileEditOrLogin) }
-const redirectToProfileEditOrLogin = () => map(user => user ? ['profiles', user.uid, 'edit'] : ['login']);
+const redirectToProfileEditOrLogin: AuthPipeGenerator = () => map(user => user ? ['profiles', user.uid, 'edit'] : ['login']);
 ```
 
-The `auth-guard` modules provides a `customClaims` operator to reduce boiler plate when checking a user's claims:
+The `auth-guard` modules provides a `customClaims` operator to reduce boiler plate when checking a user's claims. In a project that uses TypeScript's `strict` option, pass a pipe built with `customClaims` through the route data, because the `canActivate` helper rejects its type:
 
 ```ts
 import { pipe } from 'rxjs';
@@ -81,24 +85,27 @@ import { map } from 'rxjs/operators';
 import { customClaims } from '@angular/fire/compat/auth-guard';
 
 // This pipe will only allow users with the editor role to access the route
-// { path: 'articles/:id/edit', component: ArticleEditComponent, ...canActivate(editorOnly) }
-const editorOnly = () => pipe(customClaims, map(claims => claims.role === 'editor'));
+// { path: 'articles/:id/edit', component: ArticleEditComponent, canActivate: [AngularFireAuthGuard], data: { authGuardPipe: editorOnly } }
+// `customClaims` emits an empty array when nobody is signed in.
+const editorOnly = () => pipe(customClaims, map(claims => !Array.isArray(claims) && claims['role'] === 'editor'));
 ```
 
 ### Using router state
 
-`AngularFireAuthGuard` will also accept `AuthPipeGenerator`s which generate `AuthPipe`s given the router state:
+The guard calls your function with the route being activated and the router state, so the pipe it returns can depend on them:
 
 ```ts
+import { ActivatedRouteSnapshot } from '@angular/router';
 import { pipe } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { customClaims } from '@angular/fire/compat/auth-guard';
+import { AuthPipeGenerator, customClaims } from '@angular/fire/compat/auth-guard';
 
 // Only allow navigation to the route if :userId matches the authenticated user's uid
 // { path: 'user/:userId/edit', component: ProfileEditComponent, ...canActivate(onlyAllowSelf) }
-const onlyAllowSelf = (next) => map(user => !!user && next.params.userId === user.uid);
+const onlyAllowSelf: AuthPipeGenerator = next => map(user => !!user && next.params['userId'] === user.uid);
 
 // Only allow navigation to the route if the user has a custom claim matching  :accountId
-// { path: 'accounts/:accountId/billing', component: BillingDetailsComponent, ...canActivate(accountAdmin) }
-const accountAdmin = (next) => pipe(customClaims, map(claims => claims[`account-${next.params.accountId}-role`] === 'admin'));
+// { path: 'accounts/:accountId/billing', component: BillingDetailsComponent, canActivate: [AngularFireAuthGuard], data: { authGuardPipe: accountAdmin } }
+const accountAdmin = (next: ActivatedRouteSnapshot) =>
+    pipe(customClaims, map(claims => !Array.isArray(claims) && claims[`account-${next.params['accountId']}-role`] === 'admin'));
 ```
