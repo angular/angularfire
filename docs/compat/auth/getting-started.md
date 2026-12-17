@@ -13,21 +13,22 @@ Setup for the compat API, `AngularFireModule.initializeApp(...)` plus `AngularFi
 **Example app:**
 
 ```ts
+import { AsyncPipe } from '@angular/common';
 import { Component } from '@angular/core';
 import { AngularFireAuth } from '@angular/fire/compat/auth';
 import firebase from 'firebase/compat/app';
 
 @Component({
   selector: 'app-root',
+  imports: [AsyncPipe],
   template: `
-    <div *ngIf="auth.user | async as user; else showLogin">
+    @if (auth.user | async; as user) {
       <h1>Hello {{ user.displayName }}!</h1>
       <button (click)="logout()">Logout</button>
-    </div>
-    <ng-template #showLogin>
+    } @else {
       <p>Please login.</p>
       <button (click)="login()">Login with Google</button>
-    </ng-template>
+    }
   `,
 })
 export class AppComponent {
