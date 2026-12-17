@@ -445,7 +445,7 @@ The `authState` observable streams events triggered by sign-in and sign-out even
 
 Example code:
 ```ts
-import { Auth, authState } from '@angular/fire/auth';
+import { Auth, User, authState } from '@angular/fire/auth';
 ...
 
 export class UserComponent implements OnDestroy {
