@@ -279,7 +279,18 @@ export class HomeComponent {}
 
 The browser downloads Firestore when the block loads. If code that is part of the initial download, such as `app.config.ts`, also imports from `@angular/fire/firestore`, Firestore goes back into the initial download.
 
-With server-side rendering, the server renders only the placeholder of a plain `@defer` block. To have it render the data too, add a [hydrate trigger](https://angular.dev/guide/incremental-hydration), for example `@defer (hydrate on idle)`.
+`provideFirestore` also starts Auth and App Check, when your app provides them, before it starts Firestore. Without it, nothing may have started them yet, and the component's reads are then sent as if nobody were signed in and without an App Check token. In `ItemsComponent`, inject the ones your app provides before the `getFirestore` call:
+
+```ts
+import { AppCheck } from '@angular/fire/app-check';
+import { Auth } from '@angular/fire/auth';
+// ...
+  private auth = inject(Auth);
+  private appCheck = inject(AppCheck);
+  private firestore = getFirestore(inject(FirebaseApp));
+```
+
+With server-side rendering, the server renders only the placeholder of a plain `@defer` block. To have it render the data too, add a [hydrate trigger](https://angular.dev/guide/incremental-hydration), for example `@defer (hydrate on idle)`. This needs `provideClientHydration()` in `app.config.ts`, and before Angular 22 it needs `provideClientHydration(withIncrementalHydration())`.
 
 ## Learn More
 More information on API methods and other functions can be found on the [Firebase Official Docs](https://firebase.google.com/docs/reference/js/firestore)
