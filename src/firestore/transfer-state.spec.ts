@@ -69,7 +69,8 @@ describe('Firestore transfer state in the browser build', () => {
     });
   });
 
-  afterEach(() => TestBed.runInInjectionContext(() => deleteApp(backend.app)));
+  // A client left running keeps a connection to the emulator open, and the browser allows only a few per host.
+  afterEach(() => TestBed.runInInjectionContext(() => Promise.all([deleteApp(firestore.app), deleteApp(backend.app)])));
 
   it('paints the TransferState entry synchronously, then follows the live document', async () => {
     await TestBed.runInInjectionContext(() => setDoc(doc(backend, FIXTURE_PATH), EXISTING_DOCUMENT_DATA));
