@@ -176,6 +176,10 @@ The `async` pipe handles unsubscribing from observables.
 
 The `idField` option, `collectionData(ref, { idField: 'id' })`, copies each document's id onto the returned object. It does not validate any other field. With a converter you can do the same inside `fromFirestore` with `snapshot.id`.
 
+#### Server-rendered apps
+
+In a server-rendered app, a document read with `docData` can be handed from the server to the browser, so the page hydrates with its data in place and does not wait for a second read. See [TransferState](transfer-state.md).
+
 ### Writing data
 
 To write to Cloud Firestore use the `addDoc` function. It will create a new document at the path specified by the collection. In `user-profile.component.ts`, we'll update the code to add a new document on a `<button>` click.
