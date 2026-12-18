@@ -11,7 +11,10 @@ import { resolve as resolvePath } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { initialize, resolve } from './angular-fire-resolve-hook.mjs';
 
-const data = { packageRoot: pathToFileURL(resolvePath('dist/packages-dist') + '/').href };
+const data = {
+  packageRoot: pathToFileURL(resolvePath('dist/packages-dist') + '/').href,
+  compiledSpecsRoot: pathToFileURL(resolvePath('dist/out-tsc/jasmine') + '/').href,
+};
 
 // registerHooks runs the hook on the main thread and replaces register, which Node 26 deprecates. Node 20 has only register.
 if (typeof nodeModule.registerHooks === 'function') {
