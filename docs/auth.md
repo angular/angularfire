@@ -507,6 +507,10 @@ The same can happen with a `UserCredential`, with a copy made with `{ ...user }`
 
 Copy the fields you need, such as `uid` and `email`, into the action or the state. When you need the user object itself, read `currentUser` from the injected `Auth`.
 
+## Route Guards
+
+Protect Angular routes with `@angular/fire/auth-guard`, prebuilt RxJS pipes (`loggedIn`, `redirectUnauthorizedTo`, `hasCustomClaim`, and others), or a functional `CanActivateFn` / `CanMatchFn` guard. See [Authentication Route Guards](./auth-guard.md).
+
 ## Connecting the emulator suite
 
 ```ts
