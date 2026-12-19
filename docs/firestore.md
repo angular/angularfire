@@ -18,14 +18,14 @@ As a prerequisite, ensure that `AngularFire` has been added to your project as d
 Provide a Firestore instance in the application's `app.config.ts`:
 
 ```ts
-import { ApplicationConfig } from '@angular/core';
-import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
+import { ApplicationConfig, inject } from '@angular/core';
+import { FirebaseApp, provideFirebaseApp, initializeApp } from '@angular/fire/app';
 import { provideFirestore, getFirestore } from '@angular/fire/firestore';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideFirebaseApp(() => initializeApp({ ... })),
-    provideFirestore(() => getFirestore()),
+    provideFirestore(() => getFirestore(inject(FirebaseApp))),
     ...
   ],
   ...
@@ -65,33 +65,40 @@ import { field as liteField, execute as liteExecute } from '@angular/fire/firest
 Choose the Lite path when using Firestore Lite. Inject `Firestore`, create a pipeline with `firestore.pipeline()`, then pass it to `execute()`:
 
 ```ts
-import { inject, Component } from '@angular/core';
+import { Component, EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
 import { Firestore } from '@angular/fire/firestore/lite';
 import { execute, field, greaterThan } from '@angular/fire/firestore/lite/pipelines';
 
 @Component({ ... })
 class BooksComponent {
   private firestore = inject(Firestore);
+  private injector = inject(EnvironmentInjector);
 
   loadBooksChained() {
-    // Method Chaining
-    const pipeline = this.firestore.pipeline()
-      .collection('books')
-      .where(field('rating').greaterThan(4.5));
+    return runInInjectionContext(this.injector, () => {
+      // Method Chaining
+      const pipeline = this.firestore.pipeline()
+        .collection('books')
+        .where(field('rating').greaterThan(4.5));
 
-    return execute(pipeline);
+      return execute(pipeline);
+    });
   }
 
   loadBooksFunctional() {
-    // Functional Approach
-    const pipeline = this.firestore.pipeline()
-      .collection('books')
-      .where(greaterThan(field('rating'), 4.5));
+    return runInInjectionContext(this.injector, () => {
+      // Functional Approach
+      const pipeline = this.firestore.pipeline()
+        .collection('books')
+        .where(greaterThan(field('rating'), 4.5));
 
-    return execute(pipeline);
+      return execute(pipeline);
+    });
   }
 }
 ```
+
+Methods like these often run later, for example from a click, outside an injection context, so they build and execute the pipeline inside `runInInjectionContext`. [Keeping calls inside an injection context](wrappers.md#keeping-calls-inside-an-injection-context) explains the pattern.
 
 Pipelines require a Firestore Enterprise edition database. Standard edition is limited to Firestore Core operations. See Firebase's [edition comparison](https://firebase.google.com/docs/firestore/compare-editions-for-native-mode), [getting started with pipelines](https://firebase.google.com/docs/firestore/pipelines/get-started-with-pipelines?hl=en), and [performing joins with sub-pipelines](https://firebase.google.com/docs/firestore/pipelines/perform-joins-with-sub-pipelines).
 
@@ -183,7 +190,7 @@ To write to Cloud Firestore use the `addDoc` function. It will create a new docu
 
 ```typescript
 import { Firestore, collection, addDoc, CollectionReference, DocumentReference } from '@angular/fire/firestore';
-import { Component, inject } from '@angular/core';
+import { Component, EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
 // Uses UserProfile and userProfileConverter from the example above
 
 @Component({
@@ -192,6 +199,7 @@ import { Component, inject } from '@angular/core';
 })
 export class UserProfileComponent {
     private firestore: Firestore = inject(Firestore); // inject Cloud Firestore
+    private injector = inject(EnvironmentInjector);
     private usersCollection: CollectionReference<UserProfile> =
         collection(this.firestore, 'users').withConverter(userProfileConverter);
     ...
@@ -199,13 +207,90 @@ export class UserProfileComponent {
     addUserProfile(username: string) {
         if (!username) return;
 
-        addDoc(this.usersCollection, { username }).then((documentReference: DocumentReference<UserProfile>) => {
-            // the documentReference provides access to the newly created document
-        });
+        runInInjectionContext(this.injector, () => addDoc(this.usersCollection, { username }))
+            .then((documentReference: DocumentReference<UserProfile>) => {
+                // the documentReference provides access to the newly created document
+            });
     }
 }
 ```
 In the `addUserProfile` method we use a reference to the `this.usersCollection` and provide `UserProfile` data to the `addDoc` function. `addDoc` returns a promise that can be used to respond to the successful addition of the data. Errors can also be caught here.
+
+`addUserProfile` runs later, from a click, outside an injection context, so it calls `addDoc` inside `runInInjectionContext`. Without it, in an application that uses zone.js, Angular keeps reporting pending work for well over a minute after the write and runs extra change detection. [Keeping calls inside an injection context](wrappers.md#keeping-calls-inside-an-injection-context) explains the pattern.
+
+#### Choosing a document id before writing
+
+To know a new document's id before it is written, for example to store it in another document, call `doc()` with a collection reference and no path. Firebase generates a random id on the client, without a network request, and nothing is written until you pass the reference to `setDoc`. This replaces `createId()` from the compatibility API.
+
+```typescript
+import { doc, setDoc } from '@angular/fire/firestore';
+// ...
+    async addUserProfileWithId(username: string): Promise<string> {
+        const documentReference = doc(this.usersCollection);
+        await runInInjectionContext(this.injector, () => setDoc(documentReference, { username }));
+        return documentReference.id;
+    }
+```
+
+`this.usersCollection` and `this.injector` are the fields from the example above this one.
+
+## Loading Firestore lazily
+
+To keep Firestore out of the initial download, leave `provideFirestore` out of `app.config.ts` and get the instance in a component that only a [`@defer` block](https://angular.dev/guide/templates/defer) uses:
+
+```ts
+import { AsyncPipe } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { FirebaseApp } from '@angular/fire/app';
+import { collection, collectionData, getFirestore } from '@angular/fire/firestore';
+
+@Component({
+  selector: 'app-items',
+  imports: [AsyncPipe],
+  template: `
+    @for (item of items$ | async; track $index) {
+      <p>{{ item['name'] }}</p>
+    }
+  `,
+})
+export class ItemsComponent {
+  private firestore = getFirestore(inject(FirebaseApp));
+  items$ = collectionData(collection(this.firestore, 'items'));
+}
+```
+
+```ts
+import { Component } from '@angular/core';
+import { ItemsComponent } from './items.component';
+
+@Component({
+  selector: 'app-home',
+  imports: [ItemsComponent],
+  template: `
+    @defer {
+      <app-items />
+    } @placeholder {
+      <p>Loading...</p>
+    }
+  `,
+})
+export class HomeComponent {}
+```
+
+The browser downloads Firestore when the block loads. If code that is part of the initial download, such as `app.config.ts`, also imports from `@angular/fire/firestore`, Firestore goes back into the initial download.
+
+`provideFirestore` also starts Auth and App Check, when your app provides them, before it starts Firestore. Without it, nothing may have started them yet, and the component's reads are then sent as if nobody were signed in and without an App Check token. In `ItemsComponent`, inject the ones your app provides before the `getFirestore` call:
+
+```ts
+import { AppCheck } from '@angular/fire/app-check';
+import { Auth } from '@angular/fire/auth';
+// ...
+  private auth = inject(Auth);
+  private appCheck = inject(AppCheck);
+  private firestore = getFirestore(inject(FirebaseApp));
+```
+
+With server-side rendering, the server renders only the placeholder of a plain `@defer` block. To have it render the data too, add a [hydrate trigger](https://angular.dev/guide/incremental-hydration), for example `@defer (hydrate on idle)`. This needs `provideClientHydration()` in `app.config.ts`, and before Angular 22 it needs `provideClientHydration(withIncrementalHydration())`.
 
 ## Learn More
 More information on API methods and other functions can be found on the [Firebase Official Docs](https://firebase.google.com/docs/reference/js/firestore)
