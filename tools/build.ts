@@ -1,8 +1,8 @@
-import { spawn } from 'cross-spawn';
-import { copy, writeFile } from 'fs-extra';
 import { join, sep } from 'path';
-import { keys as tsKeys } from 'ts-transformer-keys';
+import { spawn } from 'cross-spawn';
 import * as esbuild from "esbuild";
+import { copy, readJson, writeFile } from 'fs-extra';
+import { keys as tsKeys } from 'ts-transformer-keys';
 import * as ts from 'typescript';
 
 enum LogLevel {
@@ -413,41 +413,39 @@ const dest = (...args: string[]) => join(process.cwd(), 'dist', 'packages-dist',
 
 const rootPackage = import(join(process.cwd(), 'package.json'));
 
-async function replacePackageCoreVersion() {
-  const root = await rootPackage;
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const replace = require('replace-in-file');
-  const files = dest('package.json');
-  const replacements = await replace({
-    files,
-    from: 'ANGULARFIRE2_VERSION',
-    to: root.version
-  });
-  if (!replacements.some(replacement => replacement.hasChanged)) {
-    throw new Error('No ANGULARFIRE2_VERSION placeholder found in the built package.json, so the package would ship with the placeholder as its version.');
-  }
-  return replacements;
-}
-
-async function writeVersionOverPlaceholder(root: { version: string }) {
+async function writeVersionOverPlaceholder(files: string, version: string, missingMessage: string) {
   const replace = require('replace-in-file');
   const replacements = await replace({
     // Glob patterns need forward slashes even on Windows.
-    files: `${dest('schematics').split(sep).join('/')}/**/*.js`,
+    files: files.split(sep).join('/'),
     from: /ANGULARFIRE2_VERSION/g,
-    to: root.version,
+    to: version,
     // Zero matches should reach the guard below, not replace-in-file's generic rejection.
     allowEmptyPaths: true,
   });
   if (!replacements.some(replacement => replacement.hasChanged)) {
-    throw new Error('No ANGULARFIRE2_VERSION placeholder found in the compiled schematics — the version pin would ship disabled.');
+    throw new Error(missingMessage);
   }
 }
 
-async function replaceSchematicVersions() {
+async function replacePackageCoreVersion() {
+  const root = await rootPackage;
+  await writeVersionOverPlaceholder(
+    dest('package.json'),
+    root.version,
+    'No ANGULARFIRE2_VERSION placeholder found in the built package.json, so the package would ship with the placeholder as its version.',
+  );
+  await writeVersionOverPlaceholder(
+    join(dest(), '**', '*.mjs'),
+    root.version,
+    'No ANGULARFIRE2_VERSION placeholder found in the built library bundles, so VERSION would ship with the placeholder.',
+  );
+}
+
+async function writeSchematicVersions() {
   const root = await rootPackage;
   const packagesPath = dest('schematics', 'versions.json');
-  const dependencies = await import(packagesPath);
+  const dependencies = await readJson(src('schematics', 'versions.json'));
   // A missing version is dropped by JSON.stringify, so the package silently vanishes from the
   // manifests the schematics generate. Fail the build instead.
   const resolveVersion = (name: string): string => {
@@ -463,8 +461,7 @@ async function replaceSchematicVersions() {
   Object.keys(dependencies.firebaseFunctionsDependencies).forEach(name => {
     dependencies.firebaseFunctionsDependencies[name].version = resolveVersion(name);
   });
-  await writeVersionOverPlaceholder(root);
-  return writeFile(packagesPath, JSON.stringify(dependencies, null, 2));
+  await writeFile(packagesPath, JSON.stringify(dependencies, null, 2));
 }
 
 function spawnPromise(command: string, args: string[]) {
@@ -517,7 +514,7 @@ async function compileSchematics() {
     minify: true,
     platform: "node",
     target: "es2016",
-    external: externalPackages,
+    external: [...externalPackages, '*/versions.json'],
     alias: { "@angular-devkit/schematics/tasks/index.js": "@angular-devkit/schematics/tasks" },
     outdir: dest('schematics'),
     metafile: true,
@@ -534,7 +531,6 @@ async function compileSchematics() {
     throw new Error(`The schematics require package paths that exportedSubpaths does not list:${required.join('')}\nAdd an alias in compileSchematics to a path the package exports, or, if the exports map in the newest published version lists the path (npm view <package>@next exports), add it to exportedSubpaths.`);
   }
   await Promise.all([
-    copy(src('schematics', 'versions.json'), dest('schematics', 'versions.json')),
     copy(src('schematics', 'builders.json'), dest('schematics', 'builders.json')),
     copy(src('schematics', 'collection.json'), dest('schematics', 'collection.json')),
     copy(src('schematics', 'migration.json'), dest('schematics', 'migration.json')),
@@ -542,15 +538,20 @@ async function compileSchematics() {
     copy(src('schematics', 'add', 'schema.json'), dest('schematics', 'add', 'schema.json')),
     copy(src('schematics', 'setup', 'schema.json'), dest('schematics', 'setup', 'schema.json')),
   ]);
-  await replaceSchematicVersions();
-  await loadCompiledSchematics();
+  await writeSchematicVersions();
+  await writeVersionOverPlaceholder(
+    join(dest('schematics'), '**', '*.js'),
+    (await rootPackage).version,
+    'No ANGULARFIRE2_VERSION placeholder found in the compiled schematics — the version pin would ship disabled.',
+  );
+  loadCompiledSchematics();
 }
 
 /**
  * Loads every compiled schematic entry point, so a bundle that cannot even be required fails the
  * build instead of shipping.
  */
-async function loadCompiledSchematics() {
+function loadCompiledSchematics() {
   const failures: string[] = [];
   for (const segments of schematicEntryPoints) {
     try {
@@ -559,7 +560,7 @@ async function loadCompiledSchematics() {
         failures.push(`  ${join(...segments)}.js: loaded but exported nothing`);
       }
     } catch (error) {
-      failures.push(`  ${join(...segments)}.js: ${error}`);
+      failures.push(`  ${join(...segments)}.js: ${String(error)}`);
     }
   }
   if (failures.length) {
