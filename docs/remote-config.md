@@ -17,14 +17,14 @@ As a prerequisite, ensure that `AngularFire` has been added to your project as d
 Provide a Remote Config instance in the application's `app.config.ts`:
 
 ```ts
-import { ApplicationConfig } from '@angular/core';
-import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
+import { ApplicationConfig, inject } from '@angular/core';
+import { FirebaseApp, provideFirebaseApp, initializeApp } from '@angular/fire/app';
 import { provideRemoteConfig, getRemoteConfig } from '@angular/fire/remote-config';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideFirebaseApp(() => initializeApp({ ... })),
-    provideRemoteConfig(() => getRemoteConfig()),
+    provideRemoteConfig(() => getRemoteConfig(inject(FirebaseApp))),
     ...
   ],
   ...
