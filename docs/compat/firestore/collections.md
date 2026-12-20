@@ -12,6 +12,7 @@ Setup for the compat API, `AngularFireModule.initializeApp(...)` plus `AngularFi
 The `AngularFirestoreCollection` service is a wrapper around the native Firestore SDK's [`CollectionReference`](https://firebase.google.com/docs/reference/js/v8/firebase.firestore.CollectionReference) and [`Query`](https://firebase.google.com/docs/reference/js/v8/firebase.firestore.Query) types. It is a generic service that provides you with a strongly typed set of methods for manipulating and streaming data. This service is designed for use as an `@Injectable()`.
 
 ```ts
+import { AsyncPipe } from '@angular/common';
 import { Component } from '@angular/core';
 import { AngularFirestore, AngularFirestoreCollection } from '@angular/fire/compat/firestore';
 import { Observable } from 'rxjs';
@@ -20,11 +21,14 @@ export interface Item { name: string; }
 
 @Component({
   selector: 'app-root',
+  imports: [AsyncPipe],
   template: `
     <ul>
-      <li *ngFor="let item of items | async">
-        {{ item.name }}
-      </li>
+      @for (item of items | async; track $index) {
+        <li>
+          {{ item.name }}
+        </li>
+      }
     </ul>
   `
 })
@@ -90,26 +94,33 @@ There are multiple ways of streaming collection data from Firestore.
 #### Example of persisting a Document Id
 
 ```ts
-import { Component } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { Component, EnvironmentInjector, runInInjectionContext } from '@angular/core';
 import { AngularFirestore, AngularFirestoreCollection } from '@angular/fire/compat/firestore';
 import { Observable } from 'rxjs';
 
-export interface Item { id: string; name: string; }
+export interface Item { id?: string; name: string; }
 
 @Component({
   selector: 'app-root',
+  imports: [AsyncPipe],
   template: `
     <ul>
-      <li *ngFor="let item of items | async">
-        {{ item.name }}
-      </li>
+      @for (item of items | async; track item.customID) {
+        <li>
+          {{ item.name }}
+        </li>
+      }
     </ul>
   `
 })
 export class AppComponent {
   private itemsCollection: AngularFirestoreCollection<Item>;
-  items: Observable<Item[]>;
-  constructor(private readonly afs: AngularFirestore) {
+  items: Observable<(Item & { customID: string })[]>;
+  constructor(
+    private readonly afs: AngularFirestore,
+    private readonly injector: EnvironmentInjector
+  ) {
     this.itemsCollection = afs.collection<Item>('items');
     this.items = this.itemsCollection.valueChanges({ idField: 'customID' });
   }
@@ -117,7 +128,8 @@ export class AppComponent {
     // Persist a document id
     const id = this.afs.createId();
     const item: Item = { id, name };
-    this.itemsCollection.doc(id).set(item);
+    const itemDoc = runInInjectionContext(this.injector, () => this.itemsCollection.doc(id));
+    return itemDoc.set(item);
   }
 }
 ```
@@ -135,6 +147,7 @@ export class AppComponent {
 #### Example
 
 ```ts
+import { AsyncPipe } from '@angular/common';
 import { Component } from '@angular/core';
 import { AngularFirestore, AngularFirestoreCollection } from '@angular/fire/compat/firestore';
 import { Observable } from 'rxjs';
@@ -145,11 +158,14 @@ export interface ShirtId extends Shirt { id: string; }
 
 @Component({
   selector: 'app-root',
+  imports: [AsyncPipe],
   template: `
     <ul>
-      <li *ngFor="let shirt of shirts | async">
-        {{ shirt.name }} is {{ shirt.price }}
-      </li>
+      @for (shirt of shirts | async; track shirt.id) {
+        <li>
+          {{ shirt.name }} is {{ shirt.price }}
+        </li>
+      }
     </ul>
   `
 })
@@ -165,7 +181,7 @@ export class AppComponent {
       map(actions => actions.map(a => {
         const data = a.payload.doc.data() as Shirt;
         const id = a.payload.doc.id;
-        return { id, ...data };
+        return { ...data, id };
       }))
     );
   }
@@ -183,6 +199,7 @@ export class AppComponent {
 #### Example
 
 ```ts
+import { AsyncPipe } from '@angular/common';
 import { Component } from '@angular/core';
 import { AngularFirestore, AngularFirestoreCollection } from '@angular/fire/compat/firestore';
 import { Observable } from 'rxjs';
@@ -193,11 +210,14 @@ export interface AccountDepositId extends AccountDeposit { id: string; }
 
 @Component({
   selector: 'app-root',
+  imports: [AsyncPipe],
   template: `
     <ul>
-      <li *ngFor="let deposit of deposits | async">
-        {{ deposit.description }} for {{ deposit.amount }}
-      </li>
+      @for (deposit of deposits | async; track deposit.id) {
+        <li>
+          {{ deposit.description }} for {{ deposit.amount }}
+        </li>
+      }
     </ul>
   `
 })
@@ -210,7 +230,7 @@ export class AppComponent {
       map(actions => actions.map(a => {
         const data = a.payload.doc.data() as AccountDeposit;
         const id = a.payload.doc.id;
-        return { id, ...data };
+        return { ...data, id };
       }))
     );
   }
@@ -228,6 +248,7 @@ export class AppComponent {
 #### Example
 
 ```ts
+import { AsyncPipe } from '@angular/common';
 import { Component } from '@angular/core';
 import { AngularFirestore, AngularFirestoreCollection } from '@angular/fire/compat/firestore';
 import { Observable } from 'rxjs';
@@ -238,11 +259,14 @@ export interface AccountLogItemId extends AccountLogItem { id: string; }
 
 @Component({
   selector: 'app-root',
+  imports: [AsyncPipe],
   template: `
     <ul>
-      <li *ngFor="let log of accountLogs | async">
-        {{ log.description }} for {{ log.amount }}
-      </li>
+      @for (log of accountLogs | async; track $index) {
+        <li>
+          {{ log.description }} for {{ log.amount }}
+        </li>
+      }
     </ul>
   `
 })
@@ -264,12 +288,14 @@ export class AppComponent {
 
 ### Limiting events
 
-There are three `DocumentChangeType`s in Firestore: `added`, `removed`, and `modified`. Each streaming method listens to all three by default. However, you may only be interested in one of these events. You can specify which events you'd like to use through the first parameter of each method:
+Pass an array of event names to `stateChanges()`, `auditTrail()`, or `snapshotChanges()` to select the changes you want. The Firestore event names are `added`, `removed`, and `modified`. An omitted or empty array selects all three.
+
+`valueChanges()` emits the current document data. It accepts an `idField` option that adds the document ID to each result.
 
 #### Basic example
 
 ```ts
-  constructor(private afs: AngularFirestore): {
+  constructor(private afs: AngularFirestore) {
     this.itemsCollection = afs.collection<Item>('items');
     this.items = this.itemsCollection.snapshotChanges(['added', 'removed']);
   }
@@ -278,17 +304,23 @@ There are three `DocumentChangeType`s in Firestore: `added`, `removed`, and `mod
 #### Component example
 
 ```ts
+import { AsyncPipe } from '@angular/common';
 import { Component } from '@angular/core';
 import { AngularFirestore, AngularFirestoreCollection } from '@angular/fire/compat/firestore';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
+
+export interface Item { name: string; }
 
 @Component({
   selector: 'app-root',
+  imports: [AsyncPipe],
   template: `
     <ul>
-      <li *ngFor="let item of items | async">
-        {{ item.name }}
-      </li>
+      @for (item of items | async; track $index) {
+        <li>
+          {{ item.name }}
+        </li>
+      }
     </ul>
   `
 })
@@ -297,16 +329,20 @@ export class AppComponent {
   items: Observable<Item[]>;
   constructor(private afs: AngularFirestore) {
     this.itemsCollection = afs.collection<Item>('items');
-    this.items = this.itemsCollection.valueChanges(['added', 'removed']);
+    this.items = this.itemsCollection.snapshotChanges(['added', 'removed']).pipe(
+      map(actions => actions.map(action => action.payload.doc.data()))
+    );
   }
 }
 ```
 
 ## State based vs. action based
 
-Each one of these methods falls into two categories: state based and action based. State based methods return the state of your collection "as-is". Whereas action based methods return "what happened" in your collection.
+`valueChanges()` emits the current document data in query order. For example, when a document changes, the next array contains the updated data.
 
-For example, a user updates the third item in a list. In a state based method like `.valueChanges()` will update the third item in the collection and return an array of JSON data. This is how your state looks.
+Without an event filter, `snapshotChanges()` keeps its array in query order. If you exclude `modified`, an edit can move a document in the query without moving it in the array. A later removal can then leave a stale document in the array.
+
+Use `stateChanges()` to receive each batch of selected changes. `auditTrail()` accumulates the selected changes over time.
 
 ## Adding documents to a collection
 

@@ -63,6 +63,8 @@ import { App } from './app';
 export class AppModule {}
 ```
 
+The component examples in the compat guides are standalone. To declare one in an NgModule, set `standalone: false` in its `@Component` and remove its `imports`. The `BrowserModule` import above already makes the `async` and `json` pipes available to the components that `AppModule` declares.
+
 Without `AngularFireModule.initializeApp(...)`, injecting a compat service fails with `NG0201`, which a development build reports as:
 
 ```
