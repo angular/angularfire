@@ -13,21 +13,22 @@ Setup for the compat API, `AngularFireModule.initializeApp(...)` plus `AngularFi
 **Example app:**
 
 ```ts
+import { AsyncPipe } from '@angular/common';
 import { Component } from '@angular/core';
 import { AngularFireAuth } from '@angular/fire/compat/auth';
 import firebase from 'firebase/compat/app';
 
 @Component({
   selector: 'app-root',
+  imports: [AsyncPipe],
   template: `
-    <div *ngIf="auth.user | async as user; else showLogin">
+    @if (auth.user | async; as user) {
       <h1>Hello {{ user.displayName }}!</h1>
       <button (click)="logout()">Logout</button>
-    </div>
-    <ng-template #showLogin>
+    } @else {
       <p>Please login.</p>
       <button (click)="login()">Login with Google</button>
-    </ng-template>
+    }
   `,
 })
 export class AppComponent {
@@ -41,6 +42,10 @@ export class AppComponent {
   }
 }
 ```
+
+Google blocks this sign-in inside apps' in-app browsers, such as Instagram's, with a `disallowed_useragent` error. Ask those visitors to open the page in their regular browser.
+
+`firebase.auth` has no provider class for Apple. To sign in with Apple, pass `new firebase.auth.OAuthProvider('apple.com')` to `signInWithPopup` in place of the Google provider. Apple has to be set up first, as described in Firebase's guide: [Authenticate Using Apple with JavaScript](https://firebase.google.com/docs/auth/web/apple).
 
 ## Configuration with Dependency Injection
 
@@ -156,8 +161,9 @@ export class AppModule { }
 
 ## UI Libraries
 
-- Material Design : [ngx-auth-firebaseui](https://github.com/AnthonyNahas/ngx-auth-firebaseui)
-- Bootstrap : [@firebaseui/ng-bootstrap](https://github.com/firebaseui/ng-bootstrap)
+[FirebaseUI for Angular](https://github.com/firebase/firebaseui-web#getting-started) (`@firebase-oss/ui-angular`) is Firebase's official set of ready-made sign-in screens.
+
+It's built on the modular API, so add `provideFirebaseApp(...)` and `provideAuth(...)` to your app, with the same configuration object you pass to `AngularFireModule.initializeApp(...)`.
 
 ## Cordova
 

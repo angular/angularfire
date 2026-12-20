@@ -8,24 +8,24 @@ by conforming to Angular conventions.
 <strong><pre>ng add @angular/fire</pre></strong>
 
 - **Dependency injection** - Provide and Inject Firebase services in your components.
-- **Zone.js wrappers** - Stable zones allow proper functionality of service workers, forms, SSR, and pre-rendering.
+- **Angular-aware Firebase APIs** - Called in an injection context, [AngularFire's wrapped APIs](docs/wrappers.md) make SSR and pre-rendering wait for your data and keep Firebase's background work from triggering extra change detection.
 - **Observable based** - Utilize RxJS rather than callbacks for real-time streams.
 - **NgRx friendly API** - Integrate with NgRx using AngularFire's action based APIs.
-- **Lazy-loading** - AngularFire dynamically imports much of Firebase, reducing the time to load your app.
+- **Lazy-loading** - Keep a product such as Firestore out of your app's initial download and [load it only when it's needed](docs/firestore.md#loading-firestore-lazily).
 - **Google Analytics** - Zero-effort Angular Router awareness in Google Analytics.
 - **Router Guards** - Guard your Angular routes with built-in Firebase Authentication checks.
 
 ## Example use
 
 ```ts
-import { ApplicationConfig } from '@angular/core';
-import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
+import { ApplicationConfig, inject } from '@angular/core';
+import { FirebaseApp, provideFirebaseApp, initializeApp } from '@angular/fire/app';
 import { getFirestore, provideFirestore } from '@angular/fire/firestore';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideFirebaseApp(() => initializeApp({ /* ...your Firebase config... */ })),
-    provideFirestore(() => getFirestore()),
+    provideFirestore(() => getFirestore(inject(FirebaseApp))),
     // ...
   ],
   // ...
@@ -77,6 +77,8 @@ The converter is what gives the read its type. `collection()` alone returns an u
 [Quickstart](docs/install-and-setup.md) - Get your first application up and running by following our quickstart guide.
 
 [Deploying SSR to App Hosting](docs/app-hosting.md) - Deploy a server-rendered app to Firebase App Hosting, and avoid the silent SSR-to-CSR fallback.
+
+[TransferState (SSR data transfer with proper hydration)](docs/transfer-state.md) - Hand a Firestore document the server rendered to the browser, so the page hydrates with its data in place.
 
 [Testing](docs/testing.md) - Unit test components and services that use AngularFire, with Vitest, Jest, or Karma.
 

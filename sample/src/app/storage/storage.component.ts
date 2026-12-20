@@ -26,19 +26,21 @@ export class StorageComponent {
   private readonly transferState = inject(TransferState);
   private readonly transferStateKey = makeStateKey<string|undefined>("storage:google-g.png");
   
-  private readonly icon = ref(this.storage, 'google-g.png');
-
-  protected readonly downloadUrl$ = from(getDownloadURL(this.icon)).pipe(
-    traceUntilFirst('storage'),
-    isPlatformServer(inject(PLATFORM_ID)) ?
-        tap(it => this.transferState.set(this.transferStateKey, it)) :
-        startWith(this.transferState.get(this.transferStateKey, TRANSPARENT_PNG))
-  );
+  private readonly icon;
+  protected readonly downloadUrl$;
 
   constructor() {
     if (environment.emulatorPorts?.storage) {
       connectStorageEmulator(this.storage, "localhost", environment.emulatorPorts.storage);
     }
+
+    this.icon = ref(this.storage, 'google-g.png');
+    this.downloadUrl$ = from(getDownloadURL(this.icon)).pipe(
+      traceUntilFirst('storage'),
+      isPlatformServer(inject(PLATFORM_ID)) ?
+          tap(it => this.transferState.set(this.transferStateKey, it)) :
+          startWith(this.transferState.get(this.transferStateKey, TRANSPARENT_PNG))
+    );
   }
 
 }

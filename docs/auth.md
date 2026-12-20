@@ -13,6 +13,8 @@ Firebase Authentication integrates tightly with other Firebase services, and it 
 
 [Learn more about Firebase Authentication](https://firebase.google.com/docs/auth)
 
+For ready-made sign-in screens, see [FirebaseUI for Angular](https://github.com/firebase/firebaseui-web#getting-started) (`@firebase-oss/ui-angular`).
+
 ## Dependency Injection
 
 As a prerequisite, ensure that `AngularFire` has been added to your project as described in the [Quickstart](./install-and-setup.md).
@@ -20,14 +22,14 @@ As a prerequisite, ensure that `AngularFire` has been added to your project as d
 Provide an Auth instance in the application's `app.config.ts`:
 
 ```ts
-import { ApplicationConfig } from '@angular/core';
-import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
+import { ApplicationConfig, inject } from '@angular/core';
+import { FirebaseApp, provideFirebaseApp, initializeApp } from '@angular/fire/app';
 import { provideAuth, getAuth } from '@angular/fire/auth';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideFirebaseApp(() => initializeApp({ ... })),
-    provideAuth(() => getAuth()),
+    provideAuth(() => getAuth(inject(FirebaseApp))),
     ...
   ],
   ...
@@ -54,6 +56,33 @@ AngularFire wraps the Firebase JS SDK to ensure proper functionality in Angular,
 Update the imports from `import { ... } from 'firebase/auth'` to `import { ... } from '@angular/fire/auth'` and follow the official documentation.
 
 [Getting Started](https://firebase.google.com/docs/auth/web/start) | [API Reference](https://firebase.google.com/docs/reference/js/auth)
+
+## Signing in with a provider
+
+To sign in with a provider such as Google or Apple, pass a provider object to `signInWithPopup`. This example shows the sign in with Apple, since its implementation is the less obvious of the two. Firebase has no provider class for Apple, so the example passes Apple's provider id, `apple.com`, to `OAuthProvider`:
+
+```ts
+import { Component, EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
+import { Auth, OAuthProvider, signInWithPopup } from '@angular/fire/auth';
+
+@Component({ ... })
+export class LoginComponent {
+  private auth = inject(Auth);
+  private injector = inject(EnvironmentInjector);
+
+  async signInWithApple() {
+    const provider = new OAuthProvider('apple.com');
+    const result = await runInInjectionContext(this.injector, () => signInWithPopup(this.auth, provider));
+    // result.user is the signed-in user
+  }
+}
+```
+
+`signInWithApple` runs from a click, outside an injection context, so it calls `signInWithPopup` inside `runInInjectionContext`. Without it the sign-in still completes, and a development build logs a warning. See [Keeping calls inside an injection context](./wrappers.md#keeping-calls-inside-an-injection-context).
+
+A provider that has its own class, such as `GoogleAuthProvider`, is used the same way. Import it from `@angular/fire/auth` and replace the provider line with `const provider = new GoogleAuthProvider();`.
+
+Apple sign-in has to be set up with Apple and enabled in the Firebase console first. Firebase's guide covers both: [Authenticate Using Apple with JavaScript](https://firebase.google.com/docs/auth/web/apple).
 
 ## Server-side Rendering
 
@@ -416,7 +445,7 @@ The `authState` observable streams events triggered by sign-in and sign-out even
 
 Example code:
 ```ts
-import { Auth, authState } from '@angular/fire/auth';
+import { Auth, User, authState } from '@angular/fire/auth';
 ...
 
 export class UserComponent implements OnDestroy {
@@ -468,6 +497,16 @@ export class UserComponent implements OnDestroy {
 }
 ```
 
+## Keep Firebase objects out of a state store
+
+Some state libraries freeze the data they are given in development builds, including every object that data refers to. NgRx does this to dispatched actions and to the state by default, and NGXS does it to the state when `developmentMode` is on.
+
+A `User` refers to the `Auth` instance it came from, so freezing a `User` also freezes `Auth` and the other objects the user refers to. The Firebase SDK assigns to properties of these objects as it works, so later calls fail with errors such as `Cannot assign to read only property '_canInitEmulator'`, or the same message with `operations` or `isRunning`.
+
+The same can happen with a `UserCredential`, with a copy made with `{ ...user }`, and with Firestore document references and snapshots.
+
+Copy the fields you need, such as `uid` and `email`, into the action or the state. When you need the user object itself, read `currentUser` from the injected `Auth`.
+
 ## Connecting the emulator suite
 
 ```ts
@@ -486,3 +525,28 @@ export const appConfig: ApplicationConfig = {
   ]
 }
 ```
+
+## Signing in to a tenant
+
+With [Identity Platform multi-tenancy](https://cloud.google.com/identity-platform/docs/multi-tenancy-authentication), set `tenantId` on the Auth instance to the ID of your tenant, inside the function passed to `provideAuth`:
+
+```ts
+import { ApplicationConfig, inject } from '@angular/core';
+import { FirebaseApp, provideFirebaseApp, initializeApp } from '@angular/fire/app';
+import { getAuth, provideAuth } from '@angular/fire/auth';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideFirebaseApp(() => initializeApp({ ... })),
+    provideAuth(() => {
+      const auth = getAuth(inject(FirebaseApp));
+      auth.tenantId = 'your-tenant-id';
+      return auth;
+    }),
+  ]
+}
+```
+
+Sign-in requests then carry the tenant ID. To read the tenant ID from one of your own services, call `inject()` inside that function.
+
+The `TENANT_ID` injection token belongs to the [compatibility API](./compat/auth/getting-started.md#tenant) and has no effect on `provideAuth`.

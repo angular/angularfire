@@ -15,14 +15,14 @@ As a prerequisite, ensure that `AngularFire` has been added to your project as d
 Provide a Cloud Messaging instance in the application's `app.config.ts`:
 
 ```ts
-import { ApplicationConfig } from '@angular/core';
-import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
+import { ApplicationConfig, inject } from '@angular/core';
+import { FirebaseApp, provideFirebaseApp, initializeApp } from '@angular/fire/app';
 import { provideMessaging, getMessaging } from '@angular/fire/messaging';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideFirebaseApp(() => initializeApp({ ... })),
-    provideMessaging(() => getMessaging()),
+    provideMessaging(() => getMessaging(inject(FirebaseApp))),
     ...
   ],
   ...
@@ -140,7 +140,7 @@ export class FcmService {
       .register("/assets/firebase-messaging-sw.js", { type: "module" });
 
     /* Run `register` inside an injection context. Outside one AngularFire cannot wrap it, and
-     * warns. See `zones.md` for what wrapping adds. */
+     * warns. See `wrappers.md` for what wrapping adds. */
     runInInjectionContext(this.injector, () =>
       register(this.msg, {
         vapidKey: `an optional public VAPID key you generate for your Firebase project`,
