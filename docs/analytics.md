@@ -46,6 +46,51 @@ export class UserProfileComponent {
 
 `Analytics` is `null` during server rendering, although its type says `Analytics`, so check it before use.
 
+## Tracking Screen Views
+
+AngularFire provides `ScreenTrackingService`, which integrates with the Angular Router and automatically logs `screen_view` events on route activations. Add it to `providers` alongside `provideAnalytics` and `provideRouter`:
+
+```ts
+import { ApplicationConfig, inject } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { FirebaseApp, provideFirebaseApp, initializeApp } from '@angular/fire/app';
+import { provideAnalytics, getAnalytics, ScreenTrackingService } from '@angular/fire/analytics';
+import { routes } from './app.routes';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideRouter(routes),
+    provideFirebaseApp(() => initializeApp({ ... })),
+    provideAnalytics(() => getAnalytics(inject(FirebaseApp))),
+    ScreenTrackingService,
+  ],
+};
+```
+
+`provideAnalytics` initializes `ScreenTrackingService` automatically when it is provided. `ScreenTrackingService` is a no-op during server rendering.
+
+## Tracking User Identifiers
+
+AngularFire provides `UserTrackingService`, which subscribes to Firebase Authentication state changes and keeps the Analytics user ID in sync via `setUserId`. It requires `provideAuth` and can be added to `providers` alongside `provideAnalytics`:
+
+```ts
+import { ApplicationConfig, inject } from '@angular/core';
+import { FirebaseApp, provideFirebaseApp, initializeApp } from '@angular/fire/app';
+import { provideAuth, getAuth } from '@angular/fire/auth';
+import { provideAnalytics, getAnalytics, UserTrackingService } from '@angular/fire/analytics';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideFirebaseApp(() => initializeApp({ ... })),
+    provideAuth(() => getAuth(inject(FirebaseApp))),
+    provideAnalytics(() => getAnalytics(inject(FirebaseApp))),
+    UserTrackingService,
+  ],
+};
+```
+
+`provideAnalytics` initializes `UserTrackingService` automatically when it is provided. When both `ScreenTrackingService` and `UserTrackingService` are provided, `ScreenTrackingService` waits for `UserTrackingService.initialized` before logging `screen_view` events. `UserTrackingService` is a no-op during server rendering.
+
 ## Firebase API
 
 AngularFire wraps the Firebase JS SDK to ensure proper functionality in Angular, while providing the same API.
