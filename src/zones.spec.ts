@@ -317,6 +317,13 @@ function describeZoneWrap(zoneJs: boolean) {
       expect(report.injectWorked).toBeFalse();
     });
 
+    it('passes a class through as the same reference, with no pending task of its own', async () => {
+      const wrapped = ɵzoneWrap(fakeSave, true);
+      await TestBed.runInInjectionContext(() => wrapped(Task));
+      expect(lastSaved).toBe(Task);
+      expect(addTask).toHaveBeenCalledTimes(1);
+    });
+
     it('settles a wrapped promise even when it resolves after the injector is destroyed', async () => {
       const wrapped = ɵzoneWrap(fakeAsyncCall, true);
       const promise = TestBed.runInInjectionContext(() => wrapped());
