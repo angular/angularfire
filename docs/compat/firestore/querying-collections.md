@@ -55,28 +55,33 @@ ref.where('tags.awesome', '==', true).orderBy('population')
 
 To enable dynamic queries one should lean on RxJS Operators like `switchMap`.
 
-An RxJS Subject is imported below. A Subject is like an Observable, but can multicast to many Observers. Subjects are like EventEmitters: they maintain a registry of many listeners. See, [What is a Subject](http://reactivex.io/rxjs/manual/overview.html#subject) for more information.
-
-When we call [`switchMap` on the Subject](https://www.learnrxjs.io/operators/transformation/switchmap.html), we can map each value to a new Observable; in this case a database query.
+Each value from the `Subject` selects a new query through `switchMap`. Pass the AngularFirestore service and an `EnvironmentInjector` from your component constructor to `createSizeQuery`. The callback uses that injector to create the query each time the size changes.
 
 ```ts
-const size$ = new Subject<string>();
-const queryObservable = size$.pipe(
-  switchMap(size => 
-    afs.collection('items', ref => ref.where('size', '==', size)).valueChanges()
-  )
-);
+import { EnvironmentInjector, runInInjectionContext } from '@angular/core';
+import { AngularFirestore } from '@angular/fire/compat/firestore';
+import { Subject, switchMap } from 'rxjs';
 
-// subscribe to changes
-queryObservable.subscribe(queriedItems => {
-  console.log(queriedItems);  
-});
+export function createSizeQuery(afs: AngularFirestore, injector: EnvironmentInjector) {
+  const size$ = new Subject<string>();
+  const queryObservable = size$.pipe(
+    switchMap(size =>
+      runInInjectionContext(injector, () =>
+        afs.collection('items', ref => ref.where('size', '==', size)).valueChanges()
+      )
+    )
+  );
 
-// trigger the query
+  return { queryObservable, size$ };
+}
+```
+
+Subscribe to the returned observable. Call `size$.next()` when the size changes, including after the constructor returns. A later call such as `size$.next('small')` replaces the active query.
+
+```ts
+const { queryObservable, size$ } = createSizeQuery(afs, injector);
+queryObservable.subscribe(queriedItems => console.log(queriedItems));
 size$.next('large');
-
-// re-trigger the query!!!
-size$.next('small');
 ```
 
 ### Example app
@@ -84,8 +89,9 @@ size$.next('small');
 [See this example in action on StackBlitz](https://stackblitz.com/edit/angularfire-db-api-fbad9p).
 
 ```ts
-import { Component } from '@angular/core';
-import { AngularFirestore } from '@angular/fire/compat/firestore';
+import { AsyncPipe } from '@angular/common';
+import { Component, EnvironmentInjector, runInInjectionContext } from '@angular/core';
+import { AngularFirestore, Query } from '@angular/fire/compat/firestore';
 import { Observable, BehaviorSubject, combineLatest } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 
@@ -97,33 +103,43 @@ export interface Item {
 
 @Component({
   selector: 'app-root',
+  imports: [AsyncPipe],
   template: `
-  <div *ngIf="items$ | async; let items; else loading">
+  @if (items$ | async; as items) {
     <ul>
-      <li *ngFor="let item of items">
-        {{ item.text }}
-      </li>
+      @for (item of items; track $index) {
+        <li>
+          {{ item.text }}
+        </li>
+      }
     </ul>
-    <div *ngIf="items.length === 0">No results, try clearing filters</div>
-  </div>
-  <ng-template #loading>Loading&hellip;</ng-template>
+    @if (items.length === 0) {
+      <div>No results, try clearing filters</div>
+    }
+  } @else {
+    Loading&hellip;
+  }
   <div>
     <h4>Filter by size</h4>
     <button (click)="filterBySize('small')">Small</button>
     <button (click)="filterBySize('medium')">Medium</button>
     <button (click)="filterBySize('large')">Large</button>
-    <button (click)="filterBySize(null)" *ngIf="this.sizeFilter$.getValue()">
-      <em>clear filter</em>
-    </button>
+    @if (sizeFilter$.getValue()) {
+      <button (click)="filterBySize(null)">
+        <em>clear filter</em>
+      </button>
+    }
   </div>
   <div>
     <h4>Filter by color</h4>
     <button (click)="filterByColor('red')">Red</button>
-    <button (click)="filterByColor('green')">Blue</button>
-    <button (click)="filterByColor('blue')">Green</button>
-    <button (click)="filterByColor(null)" *ngIf="this.colorFilter$.getValue()">
-      <em>clear filter</em>
-    </button>
+    <button (click)="filterByColor('blue')">Blue</button>
+    <button (click)="filterByColor('green')">Green</button>
+    @if (colorFilter$.getValue()) {
+      <button (click)="filterByColor(null)">
+        <em>clear filter</em>
+      </button>
+    }
   </div>
   `,
 })
@@ -132,20 +148,21 @@ export class AppComponent {
   sizeFilter$: BehaviorSubject<string|null>;
   colorFilter$: BehaviorSubject<string|null>;
   
-  constructor(afs: AngularFirestore) {
-    this.sizeFilter$ = new BehaviorSubject(null);
-    this.colorFilter$ = new BehaviorSubject(null);
+  constructor(afs: AngularFirestore, injector: EnvironmentInjector) {
+    this.sizeFilter$ = new BehaviorSubject<string|null>(null);
+    this.colorFilter$ = new BehaviorSubject<string|null>(null);
     this.items$ = combineLatest(
       this.sizeFilter$,
       this.colorFilter$
     ).pipe(
       switchMap(([size, color]) => 
-        afs.collection('items', ref => {
-          let query : firebase.firestore.CollectionReference | firebase.firestore.Query = ref;
+        // This callback runs outside of an injection context, which collection() needs
+        runInInjectionContext(injector, () => afs.collection<Item>('items', ref => {
+          let query: Query = ref;
           if (size) { query = query.where('size', '==', size) };
           if (color) { query = query.where('color', '==', color) };
           return query;
-        }).valueChanges()
+        }).valueChanges())
       )
     );
   }

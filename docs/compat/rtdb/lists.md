@@ -48,20 +48,24 @@ To get the list in realtime, create a list binding as a property of your compone
 
 Then in your template, you can use the `async` pipe to unwrap the binding.
 
-Update `/src/app/app.component.ts` to import `AngularFireList` from `@angular/fire` and iterate through the list once data is retrieved. Also note the change in attribute `templateUrl` to inline `template` below.
+Update `/src/app/app.component.ts` to import `AngularFireDatabase` from `@angular/fire/compat/database`. Use the inline `template` below to display the list. If you need the `AngularFireList` type, import it from the same package.
 
 ```ts
+import { AsyncPipe, JsonPipe } from '@angular/common';
 import { Component } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable } from 'rxjs';
 
 @Component({
   selector: 'app-root',
+  imports: [AsyncPipe, JsonPipe],
   template: `
   <ul>
-    <li *ngFor="let item of items | async">
-       {{ item | json }}
-    </li>
+    @for (item of items | async; track $index) {
+      <li>
+        {{ item | json }}
+      </li>
+    }
   </ul>
   `,
 })
@@ -207,6 +211,7 @@ itemsRef.remove();
 ### Example
 
 ```ts
+import { AsyncPipe } from '@angular/common';
 import { Component } from '@angular/core';
 import { AngularFireDatabase, AngularFireList } from '@angular/fire/compat/database';
 import { Observable } from 'rxjs';
@@ -214,13 +219,16 @@ import { map } from 'rxjs/operators';
 
 @Component({
   selector: 'app-root',
+  imports: [AsyncPipe],
   template: `
   <ul>
-    <li *ngFor="let item of items | async">
-      <input type="text" #updatetext [value]="item.text" />
-      <button (click)="updateItem(item.key, updatetext.value)">Update</button>
-      <button (click)="deleteItem(item.key)">Delete</button>
-    </li>
+    @for (item of items | async; track item.key) {
+      <li>
+        <input type="text" #updatetext [value]="item.text" />
+        <button (click)="updateItem(item.key, updatetext.value)">Update</button>
+        <button (click)="deleteItem(item.key)">Delete</button>
+      </li>
+    }
   </ul>
   <input type="text" #newitem />
   <button (click)="addItem(newitem.value)">Add</button>
@@ -235,7 +243,7 @@ export class AppComponent {
     // Use snapshotChanges().map() to store the key
     this.items = this.itemsRef.snapshotChanges().pipe(
       map(changes => 
-        changes.map(c => ({ key: c.payload.key, ...c.payload.val() }))
+        changes.map(c => ({ ...c.payload.val(), key: c.payload.key }))
       )
     );
   }
