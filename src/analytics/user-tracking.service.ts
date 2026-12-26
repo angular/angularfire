@@ -1,16 +1,19 @@
-import { Injectable, Injector, NgZone, OnDestroy } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Injectable, Injector, NgZone, OnDestroy, PLATFORM_ID } from '@angular/core';
 import { VERSION } from '@angular/fire';
-import { Auth, authState } from '@angular/fire/auth';
+import { Auth } from '@angular/fire/auth';
+import { isSupported, setUserId } from 'firebase/analytics';
 import { registerVersion } from 'firebase/app';
+import { authState } from 'rxfire/auth';
 import { Subscription } from 'rxjs';
 import { Analytics } from './analytics';
-import { isSupported, setUserId } from './firebase';
 
 @Injectable()
 export class UserTrackingService implements OnDestroy {
 
   public readonly initialized: Promise<void>;
   private disposables: Subscription[] = [];
+  private destroyed = false;
 
   constructor(
     auth: Auth,
@@ -18,28 +21,36 @@ export class UserTrackingService implements OnDestroy {
     injector: Injector,
   ) {
     registerVersion('angularfire', VERSION.full, 'user-tracking');
+    if (!isPlatformBrowser(injector.get(PLATFORM_ID))) {
+      this.initialized = Promise.resolve();
+      return;
+    }
     let resolveInitialized: () => void;
     this.initialized = zone.runOutsideAngular(() => new Promise(resolve => { resolveInitialized = resolve; }));
-    // The APP_INITIALIZER that is making isSupported() sync for the sake of convenient DI
-    // may not be done when services are initialized. Guard the functionality by first ensuring
-    // that the (global) promise has resolved, then get Analytics from the injector.
-    isSupported().then(() => {
-      const analytics = injector.get(Analytics);
-      if (analytics) {
-        this.disposables = [
-          // TODO add credential tracking back in
-          authState(auth).subscribe(user => {
-            setUserId(analytics, user?.uid);
-            resolveInitialized();
-          }),
-        ];
-      } else {
-        resolveInitialized();
-      }
+    zone.runOutsideAngular(() => {
+      isSupported().then(supported => {
+        if (this.destroyed || !supported) {
+          resolveInitialized();
+          return;
+        }
+        const analytics = injector.get(Analytics, null);
+        if (analytics) {
+          this.disposables = [
+            // TODO add credential tracking back in
+            authState(auth).subscribe(user => {
+              setUserId(analytics, user?.uid ?? null);
+              resolveInitialized();
+            }),
+          ];
+        } else {
+          resolveInitialized();
+        }
+      });
     });
   }
 
   ngOnDestroy() {
+    this.destroyed = true;
     this.disposables.forEach(it => it.unsubscribe());
   }
 }

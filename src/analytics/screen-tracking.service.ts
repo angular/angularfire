@@ -1,12 +1,13 @@
-import { Injectable, Injector, NgZone, OnDestroy, Optional, reflectComponentType } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Injectable, Injector, NgZone, OnDestroy, Optional, PLATFORM_ID, reflectComponentType } from '@angular/core';
 import { VERSION } from '@angular/fire';
 import { Title } from '@angular/platform-browser';
 import { ActivationEnd, Router, ɵEmptyOutletComponent } from '@angular/router';
+import { isSupported, logEvent } from 'firebase/analytics';
 import { registerVersion } from 'firebase/app';
-import { Observable, Subscription, of } from 'rxjs';
+import { EMPTY, Observable, Subscription, from, of } from 'rxjs';
 import { distinctUntilChanged, filter, groupBy, map, mergeMap, pairwise, startWith, switchMap } from 'rxjs/operators';
 import { Analytics } from './analytics';
-import { isSupported, logEvent } from './firebase';
 import { UserTrackingService } from './user-tracking.service';
 
 const FIREBASE_EVENT_ORIGIN_KEY = 'firebase_event_origin';
@@ -143,6 +144,7 @@ export const ɵscreenViewEvent = (
 export class ScreenTrackingService implements OnDestroy {
 
   private disposable: Subscription | undefined;
+  private destroyed = false;
 
   constructor(
     @Optional() router: Router,
@@ -152,24 +154,38 @@ export class ScreenTrackingService implements OnDestroy {
     injector: Injector,
   ) {
     registerVersion('angularfire', VERSION.full, 'screen-tracking');
-    // The APP_INITIALIZER that is making isSupported() sync for the sake of convenient DI
-    // may not be done when services are initialized. Guard the functionality by first ensuring
-    // that the (global) promise has resolved, then get Analytics from the injector.
-    isSupported().then(() => {
-      const analytics = injector.get(Analytics);
-      if (!router || !analytics) { return; }
-      zone.runOutsideAngular(() => {
-        this.disposable = ɵscreenViewEvent(router, title).pipe(
-          switchMap(async params => {
-            if (userTrackingService) { await userTrackingService.initialized; }
-            return logEvent(analytics, SCREEN_VIEW_EVENT, params);
-          })
-        ).subscribe();
+    if (!isPlatformBrowser(injector.get(PLATFORM_ID))) { return; }
+    const analyticsPromise = zone.runOutsideAngular(() =>
+      isSupported().then(supported => {
+        if (this.destroyed || !supported) { return null; }
+        return injector.get(Analytics, null);
+      })
+    );
+    if (!router) { return; }
+    zone.runOutsideAngular(() => {
+      this.disposable = ɵscreenViewEvent(router, title).pipe(
+        switchMap(params =>
+          from(analyticsPromise).pipe(
+            switchMap(analytics => {
+              if (!analytics) { return EMPTY; }
+              const ready$ = userTrackingService ? from(userTrackingService.initialized) : of(undefined);
+              return ready$.pipe(map(() => ({ analytics, params })));
+            })
+          )
+        )
+      ).subscribe(({ analytics, params }) => {
+        logEvent(analytics, SCREEN_VIEW_EVENT, params);
       });
+    });
+    analyticsPromise.then(analytics => {
+      if (!analytics) {
+        this.disposable?.unsubscribe();
+      }
     });
   }
 
   ngOnDestroy() {
+    this.destroyed = true;
     if (this.disposable) {
       this.disposable.unsubscribe();
     }
