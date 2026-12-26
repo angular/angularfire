@@ -210,7 +210,7 @@ export const alignFirebaseVersion = (
 };
 
 // The build writes the published version over this placeholder in the compiled schematics
-// (tools/build.ts, replaceSchematicVersions); running from source leaves the placeholder.
+// (tools/build.ts, writeVersionOverPlaceholder); running from source leaves the placeholder.
 const angularFireVersion = 'ANGULARFIRE2_VERSION';
 
 /**
