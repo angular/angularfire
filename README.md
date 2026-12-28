@@ -13,7 +13,7 @@ by conforming to Angular conventions.
 - **NgRx friendly API** - Integrate with NgRx using AngularFire's action based APIs.
 - **Lazy-loading** - Keep a product such as Firestore out of your app's initial download and [load it only when it's needed](docs/firestore.md#loading-firestore-lazily).
 - **Google Analytics** - Zero-effort Angular Router awareness in Google Analytics.
-- **Router Guards** - Guard your Angular routes with built-in Firebase Authentication checks.
+- **Router Guards** - Guard your Angular routes with [built-in Firebase Authentication checks](docs/auth-guard.md).
 
 ## Example use
 
@@ -79,6 +79,10 @@ The converter is what gives the read its type. `collection()` alone returns an u
 [Deploying SSR to App Hosting](docs/app-hosting.md) - Deploy a server-rendered app to Firebase App Hosting, and avoid the silent SSR-to-CSR fallback.
 
 [Testing](docs/testing.md) - Unit test components and services that use AngularFire, with Vitest, Jest, or Karma.
+
+[Version compatibility](docs/compatibility.md) - Supported Angular, Firebase JS SDK, TypeScript, RxJS, and Firebase CLI versions for each AngularFire release.
+
+[Authentication route guards](docs/auth-guard.md) - Protect Angular routes with `@angular/fire/auth-guard` or functional guards.
 
 [Contributing](CONTRIBUTING.md)
 
