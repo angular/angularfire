@@ -279,7 +279,7 @@ export class AppComponent {
       map(actions => actions.map(a => {
         const data = a.payload.doc.data() as AccountLogItem;
         const id = a.payload.doc.id;
-        return { id, ...data };
+        return { ...data, id };
       }))
     );
   }
@@ -338,6 +338,8 @@ export class AppComponent {
 
 ## State based vs. action based
 
+`valueChanges()` and `snapshotChanges()` are state based: without an event filter, they emit the collection as it is now. `stateChanges()` and `auditTrail()` are action based: they emit what happened in it.
+
 `valueChanges()` emits the current document data in query order. For example, when a document changes, the next array contains the updated data.
 
 Without an event filter, `snapshotChanges()` keeps its array in query order. If you exclude `modified`, an edit can move a document in the query without moving it in the array. A later removal can then leave a stale document in the array.
@@ -351,10 +353,21 @@ To add a new document to a collection with a generated id use the `add()` method
 #### Basic example
 
 ```ts
-  constructor(private afs: AngularFirestore): {
-    const shirtsCollection = afs.collection<Item>('tshirts');
+import { Component } from '@angular/core';
+import { AngularFirestore } from '@angular/fire/compat/firestore';
+
+export interface Shirt { name: string; price: number; }
+
+@Component({
+  selector: 'app-root',
+  template: ''
+})
+export class AppComponent {
+  constructor(private afs: AngularFirestore) {
+    const shirtsCollection = afs.collection<Shirt>('tshirts');
     shirtsCollection.add({ name: 'item', price: 10 });
   }
+}
 ```
 
 ## Manipulating individual documents

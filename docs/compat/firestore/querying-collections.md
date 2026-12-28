@@ -206,13 +206,40 @@ To query across collections and sub-collections with the same name anywhere in F
 Collection Group Queries allow you to have a more nested data-structure without sacrificing performance. For example, we could easily query all comments a user posted; even if the comments were stored as a sub-collection under `Articles/**` or even nested deeply (`Articles/**/Comments/**/Comments/**/...`):
 
 ```ts
-constructor(private afs: AngularFirestore) { }
+import { AsyncPipe } from '@angular/common';
+import { Component, EnvironmentInjector, Input, OnInit, runInInjectionContext } from '@angular/core';
+import { AngularFirestore } from '@angular/fire/compat/firestore';
+import { Observable } from 'rxjs';
 
-ngOnInit() {
-  ...
-  // Get all the user's comments, no matter how deeply nested
-  this.comments$ = afs.collectionGroup('Comments', ref => ref.where('user', '==', userId))
-                      .valueChanges({ idField: 'docId' });
+export interface UserComment { user: string; text: string; }
+
+@Component({
+  selector: 'app-user-comments',
+  imports: [AsyncPipe],
+  template: `
+    <ul>
+      @for (comment of comments$ | async; track $index) {
+        <li>
+          {{ comment.text }}
+        </li>
+      }
+    </ul>
+  `
+})
+export class UserCommentsComponent implements OnInit {
+  @Input({ required: true }) userId!: string;
+  comments$!: Observable<(UserComment & { docId: string })[]>;
+
+  constructor(private afs: AngularFirestore, private injector: EnvironmentInjector) { }
+
+  ngOnInit() {
+    // Get all the user's comments, no matter how deeply nested
+    // ngOnInit runs outside of an injection context, which collectionGroup() needs
+    this.comments$ = runInInjectionContext(this.injector, () =>
+      this.afs.collectionGroup<UserComment>('Comments', ref => ref.where('user', '==', this.userId))
+        .valueChanges({ idField: 'docId' })
+    );
+  }
 }
 ```
 

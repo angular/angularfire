@@ -243,7 +243,7 @@ export class AppComponent {
     // Use snapshotChanges().map() to store the key
     this.items = this.itemsRef.snapshotChanges().pipe(
       map(changes => 
-        changes.map(c => ({ ...c.payload.val(), key: c.payload.key }))
+        changes.map(change => ({ ...change.payload.val(), key: change.payload.key }))
       )
     );
   }
