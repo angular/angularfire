@@ -34,7 +34,7 @@
  
  @font-face {
    font-family: 'Google Sans';
-   font-style: bold;
+   font-style: normal;
    font-weight: 900;
    src: url('/assets/GoogleSans-Bold.woff2') format('woff2');
  }
@@ -55,7 +55,7 @@
  
  @font-face {
    font-family: 'Roboto';
-   font-style: bold;
+   font-style: normal;
    font-weight: 900;
    src: url('/assets/Roboto-900.woff2') format('woff2');
  }
