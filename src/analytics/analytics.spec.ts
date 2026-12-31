@@ -41,21 +41,21 @@ const TEST_ROUTES = [
 type GtagEntry = ArrayLike<any>;
 
 const getDataLayer = (): GtagEntry[] => {
-  const win = window as Window & { dataLayer?: GtagEntry[] };
-  return win.dataLayer ?? [];
+  const windowWithDataLayer: Window & { dataLayer?: GtagEntry[] } = window;
+  return windowWithDataLayer.dataLayer ?? [];
 };
 
 const getScreenViews = (startIndex: number, measurementId: string) =>
   getDataLayer()
     .slice(startIndex)
     .filter(entry => entry[0] === 'event' && entry[1] === 'screen_view' && entry[2]?.send_to === measurementId)
-    .map(entry => entry[2] as Record<string, any>);
+    .map((entry): Record<string, any> => entry[2]);
 
 const getUserIdConfigs = (startIndex: number, measurementId: string) =>
   getDataLayer()
     .slice(startIndex)
     .filter(entry => entry[0] === 'config' && entry[1] === measurementId && 'user_id' in (entry[2] ?? {}))
-    .map(entry => entry[2] as Record<string, any>);
+    .map((entry): Record<string, any> => entry[2]);
 
 const waitFor = async (condition: () => boolean, timeoutMs = 4000) => {
   const startedAt = Date.now();
@@ -79,6 +79,18 @@ describe('Analytics', () => {
   let analytics: Analytics;
   let providedAnalytics: Analytics;
   let appName: string;
+
+  /* Firebase holds every gtag event until all of its config requests settle, so these are answered locally,
+   * with a status it does not retry. It must be beforeAll: the request leaves after a synchronous spec ends. */
+  beforeAll(() => {
+    const realFetch = window.fetch.bind(window);
+    spyOn(window, 'fetch').and.callFake((resource: RequestInfo | URL, options?: RequestInit) => {
+      const url = resource instanceof Request ? resource.url : String(resource);
+      return url.startsWith('https://firebase.googleapis.com/')
+        ? Promise.resolve(new Response('{}', { status: 404 }))
+        : realFetch(resource, options);
+    });
+  });
 
   describe('single injection', () => {
 
@@ -159,7 +171,7 @@ describe('Analytics', () => {
           { screen_class: 'app-first-screen', outlet: 'primary' },
           { screen_class: 'app-side-screen', outlet: 'aux' },
         ]);
-        expect(warnSpy.calls.allArgs().map(args => String(args[0])).filter(msg => msg.includes('Firebase API called outside injection context:'))).toEqual([]);
+        expect(warnSpy.calls.allArgs().map(args => String(args[0])).filter(message => message.includes('Firebase API called outside injection context:'))).toEqual([]);
       } finally {
         setLogLevel(defaultLogLevel());
       }
@@ -247,8 +259,8 @@ describe('Analytics', () => {
         expect(factory).toHaveBeenCalledTimes(1);
         expect(mockAuth.onAuthStateChanged).toHaveBeenCalledTimes(1);
         expect(getUserIdConfigs(dataLayerStart, config.measurementId)[0].user_id).toBe('test-uid');
-        expect(warnSpy.calls.allArgs().map(args => String(args[0])).filter(msg => msg.includes('Firebase API called outside injection context:'))).toEqual([]);
-        expect(errorSpy.calls.allArgs().map(args => args.map(String).join(' ')).filter(msg => msg.includes('gtagFunction'))).toEqual([]);
+        expect(warnSpy.calls.allArgs().map(args => String(args[0])).filter(message => message.includes('Firebase API called outside injection context:'))).toEqual([]);
+        expect(errorSpy.calls.allArgs().map(args => args.map(String).join(' ')).filter(message => message.includes('gtagFunction'))).toEqual([]);
       } finally {
         setLogLevel(defaultLogLevel());
       }
@@ -424,7 +436,7 @@ describe('Analytics', () => {
         expect(authFactory).not.toHaveBeenCalled();
         expect(mockAuth.onAuthStateChanged).not.toHaveBeenCalled();
         expect(unhandledRejections).toEqual([]);
-        expect(errorSpy.calls.allArgs().map(args => args.map(String).join(' ')).filter(msg => msg.includes('NG0205'))).toEqual([]);
+        expect(errorSpy.calls.allArgs().map(args => args.map(String).join(' ')).filter(message => message.includes('NG0205'))).toEqual([]);
       } finally {
         window.removeEventListener('unhandledrejection', onRejection);
       }
@@ -466,7 +478,7 @@ describe('Analytics', () => {
         expect(authFactory).not.toHaveBeenCalled();
         expect(mockAuth.onAuthStateChanged).not.toHaveBeenCalled();
         expect(unhandledRejections).toEqual([]);
-        expect(errorSpy.calls.allArgs().map(args => args.map(String).join(' ')).filter(msg => msg.includes('NG0205'))).toEqual([]);
+        expect(errorSpy.calls.allArgs().map(args => args.map(String).join(' ')).filter(message => message.includes('NG0205'))).toEqual([]);
       } finally {
         window.removeEventListener('unhandledrejection', onRejection);
       }

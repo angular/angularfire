@@ -71,7 +71,7 @@ export const appConfig: ApplicationConfig = {
 
 `provideAnalytics` initializes `ScreenTrackingService` automatically when it is provided. `ScreenTrackingService` is a no-op during server rendering.
 
-> **Consent note:** Listing `ScreenTrackingService` or `UserTrackingService` creates `Analytics` when the app starts, which loads Google's tag and starts sending data (on 22.0.0 that happened only when the app injected `Analytics`). If your app waits for user consent before collecting analytics data, disable collection inside `provideAnalytics` using `setAnalyticsCollectionEnabled` from `@angular/fire/analytics` (`setConsent` with `'denied'` does not prevent the initial hits) and re-enable it after consent is granted:
+> **Consent note:** Listing `ScreenTrackingService` or `UserTrackingService` creates `Analytics` when the app starts, which loads Google's tag and starts sending data (on 22.0.0 that happened only when the app injected `Analytics` or one of these two services). If your app waits for user consent before collecting analytics data, disable collection inside `provideAnalytics` using `setAnalyticsCollectionEnabled` from `@angular/fire/analytics` (`setConsent` with `'denied'` does not prevent the initial hits) and re-enable it after consent is granted:
 >
 > ```ts
 > provideAnalytics(() => {
