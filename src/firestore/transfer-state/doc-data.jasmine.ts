@@ -207,6 +207,7 @@ describe('docData with transfer state', () => {
           path: FIXTURE_PATH, projectId: FIXTURE_PROJECT_ID, databaseId: '(default)', createdAt: Date.now(), packaged: null,
         },
       },
+      queries: [],
     });
     configure('browser', state, {});
     const { values } = collect(() => docData(doc(browserFirestore, FIXTURE_PATH), { transferState: true }));

@@ -34,6 +34,7 @@ describe('provideFirestoreTransferState', () => {
     state.set(TRANSFER_STATE_KEY, {
       version: TRANSFER_FORMAT_VERSION,
       documents: { 'p|(default)|a/b': { path: 'a/b', projectId: 'p', databaseId: '(default)', createdAt: Date.now(), packaged: null } },
+      queries: [],
     });
     TestBed.configureTestingModule({
       providers: [{ provide: PLATFORM_ID, useValue: 'browser' }, { provide: TransferState, useValue: state }, provideFirestoreTransferState()],
