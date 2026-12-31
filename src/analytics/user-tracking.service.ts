@@ -16,7 +16,6 @@ export class UserTrackingService implements OnDestroy {
   private destroyed = false;
 
   constructor(
-    auth: Auth,
     zone: NgZone,
     injector: Injector,
   ) {
@@ -34,7 +33,8 @@ export class UserTrackingService implements OnDestroy {
           return;
         }
         const analytics = injector.get(Analytics, null);
-        if (analytics) {
+        const auth = analytics ? injector.get(Auth, null) : null;
+        if (analytics && auth) {
           this.disposables = [
             // TODO add credential tracking back in
             authState(auth).subscribe(user => {

@@ -5,8 +5,8 @@ import { Title } from '@angular/platform-browser';
 import { ActivationEnd, Router, ɵEmptyOutletComponent } from '@angular/router';
 import { isSupported, logEvent } from 'firebase/analytics';
 import { registerVersion } from 'firebase/app';
-import { EMPTY, Observable, Subscription, from, of } from 'rxjs';
-import { distinctUntilChanged, filter, groupBy, map, mergeMap, pairwise, startWith, switchMap } from 'rxjs/operators';
+import { Observable, Subscription, of } from 'rxjs';
+import { concatMap, distinctUntilChanged, filter, groupBy, map, mergeMap, pairwise, startWith, switchMap } from 'rxjs/operators';
 import { Analytics } from './analytics';
 import { UserTrackingService } from './user-tracking.service';
 
@@ -155,32 +155,22 @@ export class ScreenTrackingService implements OnDestroy {
   ) {
     registerVersion('angularfire', VERSION.full, 'screen-tracking');
     if (!isPlatformBrowser(injector.get(PLATFORM_ID))) { return; }
-    const analyticsPromise = zone.runOutsideAngular(() =>
-      isSupported().then(supported => {
-        if (this.destroyed || !supported) { return null; }
-        return injector.get(Analytics, null);
-      })
-    );
+    const analyticsWhenReady = zone.runOutsideAngular(async () => {
+      if (!await isSupported() || this.destroyed) { return null; }
+      const analytics = injector.get(Analytics, null);
+      if (analytics && userTrackingService) { await userTrackingService.initialized; }
+      return analytics;
+    });
     if (!router) { return; }
     zone.runOutsideAngular(() => {
       this.disposable = ɵscreenViewEvent(router, title).pipe(
-        switchMap(params =>
-          from(analyticsPromise).pipe(
-            switchMap(analytics => {
-              if (!analytics) { return EMPTY; }
-              const ready$ = userTrackingService ? from(userTrackingService.initialized) : of(undefined);
-              return ready$.pipe(map(() => ({ analytics, params })));
-            })
-          )
-        )
+        concatMap(async params => ({ analytics: await analyticsWhenReady, params })),
       ).subscribe(({ analytics, params }) => {
-        logEvent(analytics, SCREEN_VIEW_EVENT, params);
+        if (analytics) { logEvent(analytics, SCREEN_VIEW_EVENT, params); }
       });
     });
-    analyticsPromise.then(analytics => {
-      if (!analytics) {
-        this.disposable?.unsubscribe();
-      }
+    analyticsWhenReady.then(analytics => {
+      if (!analytics) { this.disposable?.unsubscribe(); }
     });
   }
 

@@ -1,5 +1,8 @@
 import { isPlatformBrowser } from '@angular/common';
 import {
+  ApplicationInitStatus,
+  DestroyRef,
+  EnvironmentInjector,
   EnvironmentProviders,
   InjectionToken,
   Injector,
@@ -87,8 +90,14 @@ export function provideAnalytics(fn: (injector: Injector) => FirebaseAnalytics, 
       ],
     },
     provideEnvironmentInitializer(() => {
-      inject(ScreenTrackingService, { optional: true });
-      inject(UserTrackingService, { optional: true });
+      const injector = inject(EnvironmentInjector);
+      let destroyed = false;
+      inject(DestroyRef).onDestroy(() => { destroyed = true; });
+      inject(ApplicationInitStatus).donePromise.then(() => {
+        if (destroyed) { return; }
+        injector.get(ScreenTrackingService, null);
+        injector.get(UserTrackingService, null);
+      }, () => undefined);
     }),
   ]);
 }
