@@ -324,6 +324,30 @@ function describeZoneWrap(zoneJs: boolean) {
       expect(addTask).toHaveBeenCalledTimes(1);
     });
 
+    it('still wraps a handler written with the function keyword', async () => {
+      const { report, next } = reportingHandler();
+      function handler(value: number) {
+        next(value);
+      }
+      subscribeWrapped(true, handler);
+      expect(addTask).toHaveBeenCalledTimes(1);
+      await waitFor(() => releases.count === 1);
+      expect(report.injectWorked).toBeTrue();
+      expect(report.inAngularZone).toBe(zoneJs);
+    });
+
+    it('still wraps a function-keyword handler that was frozen', async () => {
+      const { report, next } = reportingHandler();
+      function handler(value: number) {
+        next(value);
+      }
+      subscribeWrapped(true, Object.freeze(handler));
+      expect(addTask).toHaveBeenCalledTimes(1);
+      await waitFor(() => releases.count === 1);
+      expect(report.injectWorked).toBeTrue();
+      expect(report.inAngularZone).toBe(zoneJs);
+    });
+
     it('settles a wrapped promise even when it resolves after the injector is destroyed', async () => {
       const wrapped = ɵzoneWrap(fakeAsyncCall, true);
       const promise = TestBed.runInInjectionContext(() => wrapped());
