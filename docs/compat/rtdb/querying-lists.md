@@ -51,28 +51,33 @@ ref.limitToFirst(10).limitToLast(100)
 
 To enable dynamic queries one should lean on RxJS Operators like `switchMap`.
 
-An RxJS Subject is imported below. A Subject is like an Observable, but can multicast to many Observers. Subjects are like EventEmitters: they maintain a registry of many listeners. See, [What is a Subject](http://reactivex.io/rxjs/manual/overview.html#subject) for more information.
-
-When we call [`switchMap` on the Subject](https://www.learnrxjs.io/operators/transformation/switchmap.html), we can map each value to a new Observable; in this case a database query.
+Each value from the `Subject` selects a new query through `switchMap`. Pass the AngularFireDatabase service and an `EnvironmentInjector` from your component constructor to `createSizeQuery`. The callback uses that injector to create the query each time the size changes.
 
 ```ts
-const size$ = new Subject<string>();
-const queryObservable = size$.pipe(
-  switchMap(size => 
-    db.list('/items', ref => ref.orderByChild('size').equalTo(size)).valueChanges()
-  )
-);
+import { EnvironmentInjector, runInInjectionContext } from '@angular/core';
+import { AngularFireDatabase } from '@angular/fire/compat/database';
+import { Subject, switchMap } from 'rxjs';
 
-// subscribe to changes
-queryObservable.subscribe(queriedItems => {
-  console.log(queriedItems);  
-});
+export function createSizeQuery(db: AngularFireDatabase, injector: EnvironmentInjector) {
+  const size$ = new Subject<string>();
+  const queryObservable = size$.pipe(
+    switchMap(size =>
+      runInInjectionContext(injector, () =>
+        db.list('/items', ref => ref.orderByChild('size').equalTo(size)).valueChanges()
+      )
+    )
+  );
 
-// trigger the query
+  return { queryObservable, size$ };
+}
+```
+
+Subscribe to the returned observable. Call `size$.next()` when the size changes, including after the constructor returns. A later call such as `size$.next('small')` replaces the active query.
+
+```ts
+const { queryObservable, size$ } = createSizeQuery(db, injector);
+queryObservable.subscribe(queriedItems => console.log(queriedItems));
 size$.next('large');
-
-// re-trigger the query!!!
-size$.next('small');
 ```
 
 **Example app:**
@@ -80,48 +85,58 @@ size$.next('small');
 [See this example in action on StackBlitz](https://stackblitz.com/edit/angularfire-db-api-s8ip7m).
 
 ```ts
-import { Component } from '@angular/core';
-import { AngularFireDatabase, AngularFireAction } from '@angular/fire/compat/database';
+import { AsyncPipe } from '@angular/common';
+import { Component, EnvironmentInjector, runInInjectionContext } from '@angular/core';
+import { AngularFireDatabase, SnapshotAction } from '@angular/fire/compat/database';
 import { Observable, Subscription, BehaviorSubject } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 
 @Component({
   selector: 'app-root',
+  imports: [AsyncPipe],
   template: `
   <h1>Firebase widgets!</h1>
-  <div *ngIf="items$ | async; let items; else loading">
+  @if (items$ | async; as items) {
     <ul>
-      <li *ngFor="let item of items">
-        {{ item.payload.val().text }}
-        <code>{{ item.payload.key }}</code>
-      </li>
+      @for (item of items; track item.payload.key) {
+        <li>
+          {{ item.payload.val().text }}
+          <code>{{ item.payload.key }}</code>
+        </li>
+      }
     </ul>
-    <div *ngIf="items.length === 0">No results, try clearing filters</div>
-  </div>
-  <ng-template #loading>Loading&hellip;</ng-template>
+    @if (items.length === 0) {
+      <div>No results, try clearing filters</div>
+    }
+  } @else {
+    Loading&hellip;
+  }
   <div>
     <h4>Filter by size</h4>
     <button (click)="filterBy('small')">Small</button>
     <button (click)="filterBy('medium')">Medium</button>
     <button (click)="filterBy('large')">Large</button>
     <button (click)="filterBy('x-large')">Extra Large</button>
-    <button (click)="filterBy(null)" *ngIf="this.size$.getValue()">
-      <em>clear filter</em>
-    </button>
+    @if (size$.getValue()) {
+      <button (click)="filterBy(null)">
+        <em>clear filter</em>
+      </button>
+    }
   </div>
   `,
 })
 export class AppComponent {
-  items$: Observable<AngularFireAction<firebase.database.DataSnapshot>[]>;
+  items$: Observable<SnapshotAction<any>[]>;
   size$: BehaviorSubject<string|null>;
   
-  constructor(db: AngularFireDatabase) {
-    this.size$ = new BehaviorSubject(null);
+  constructor(db: AngularFireDatabase, injector: EnvironmentInjector) {
+    this.size$ = new BehaviorSubject<string|null>(null);
     this.items$ = this.size$.pipe(
       switchMap(size => 
-        db.list('/items', ref =>
+        // This callback runs outside of an injection context, which list() needs
+        runInInjectionContext(injector, () => db.list('/items', ref =>
           size ? ref.orderByChild('size').equalTo(size) : ref
-        ).snapshotChanges()
+        ).snapshotChanges())
       )
     );
   }

@@ -49,12 +49,14 @@ To get the object in realtime, create an object binding as a property of your co
 Then in your template, you can use the `async` pipe to unwrap the binding.
 
 ```ts
+import { AsyncPipe } from '@angular/common';
 import { Component } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable } from 'rxjs';
 
 @Component({
   selector: 'app-root',
+  imports: [AsyncPipe],
   template: `
   <h1>{{ (item | async)?.name }}</h1>
   `,
@@ -127,12 +129,14 @@ itemRef.remove();
 **Example app**: 
 
 ```ts
+import { AsyncPipe, JsonPipe } from '@angular/common';
 import { Component } from '@angular/core';
 import { AngularFireDatabase, AngularFireObject } from '@angular/fire/compat/database';
 import { Observable } from 'rxjs';
 
 @Component({
   selector: 'app-root',
+  imports: [AsyncPipe, JsonPipe],
   template: `
   <h1>{{ item | async | json }}</h1>
   <input type="text" #newname placeholder="Name" />
