@@ -48,8 +48,6 @@ export class UserProfileComponent {
 
 ## Tracking Screen Views
 
-> As of 2026-12-30, this is only available in `@angular/fire@canary`. It will be in 22.1.0.
-
 AngularFire provides `ScreenTrackingService`, which integrates with the Angular Router and automatically logs `screen_view` events on route activations. Add it to `providers` alongside `provideAnalytics` and `provideRouter`:
 
 ```ts
@@ -82,8 +80,6 @@ export const appConfig: ApplicationConfig = {
 > ```
 
 ## Tracking User Identifiers
-
-> As of 2026-12-30, this is only available in `@angular/fire@canary`. It will be in 22.1.0.
 
 AngularFire provides `UserTrackingService`, which subscribes to Firebase Authentication state changes and keeps the Analytics user ID in sync via `setUserId`. It requires `provideAuth` to track signed-in users and can be added to `providers` alongside `provideAnalytics`:
 
