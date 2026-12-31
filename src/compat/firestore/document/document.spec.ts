@@ -13,8 +13,6 @@ describe('AngularFirestoreDocument', () => {
   let afs: AngularFirestore;
 
   beforeEach(() => {
-    pending("These are pretty broken, investigate.");
-
     TestBed.configureTestingModule({
       imports: [
         AngularFireModule.initializeApp(COMMON_CONFIG, rando()),
@@ -28,13 +26,16 @@ describe('AngularFirestoreDocument', () => {
     afs = TestBed.inject(AngularFirestore);
   });
 
+  // Every spec opens its own connection to the emulator, and browsers only allow a few per host.
+  afterEach(() => afs.firestore.terminate());
+
   describe('valueChanges()', () => {
 
     it('should get unwrapped snapshot', done => {
       (async () => {
         const randomCollectionName = TestBed.runInInjectionContext(() => afs.firestore.collection('a').doc().id);
         const ref = TestBed.runInInjectionContext(() => afs.firestore.doc(`${randomCollectionName}/FAKE`)) as firebase.firestore.DocumentReference<Stock>;
-        const stock = new AngularFirestoreDocument(ref, afs);
+        const stock = TestBed.runInInjectionContext(() => new AngularFirestoreDocument(ref, afs));
         await TestBed.runInInjectionContext(() => stock.set(FAKE_STOCK_DATA));
         const obs$ = TestBed.runInInjectionContext(() => stock.valueChanges());
         obs$.pipe(take(1)).subscribe(data => {
@@ -69,7 +70,7 @@ describe('AngularFirestoreDocument', () => {
       (async () => {
         const randomCollectionName = randomName(afs.firestore);
         const ref = TestBed.runInInjectionContext(() => afs.firestore.doc(`${randomCollectionName}/FAKE`)) as DocumentReference<Stock>;
-        const stock = new AngularFirestoreDocument<Stock>(ref, afs);
+        const stock = TestBed.runInInjectionContext(() => new AngularFirestoreDocument<Stock>(ref, afs));
         await TestBed.runInInjectionContext(() => stock.set(FAKE_STOCK_DATA));
         const sub = TestBed.runInInjectionContext(() => stock.snapshotChanges()).subscribe(a => {
           sub.unsubscribe();
@@ -84,7 +85,7 @@ describe('AngularFirestoreDocument', () => {
       (async () => {
         const randomCollectionName = afs.firestore.collection('a').doc().id;
         const ref = TestBed.runInInjectionContext(() => afs.firestore.doc(`${randomCollectionName}/FAKE`)) as DocumentReference<Stock>;
-        const stock = new AngularFirestoreDocument<Stock>(ref, afs);
+        const stock = TestBed.runInInjectionContext(() => new AngularFirestoreDocument<Stock>(ref, afs));
         await TestBed.runInInjectionContext(() => stock.set(FAKE_STOCK_DATA));
         const obs$ = TestBed.runInInjectionContext(() => stock.valueChanges());
         obs$.pipe(take(1)).subscribe(data => {

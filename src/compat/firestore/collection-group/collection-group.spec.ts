@@ -22,7 +22,7 @@ async function collectionHarness(afs: AngularFirestore, items: number, queryGrou
   const firestore = afs.firestore;
   const collectionGroup = TestBed.runInInjectionContext(() => firestore.collectionGroup(randomCollectionName)) as Query<Stock>;
   const queryFn = queryGroupFn || (ref => ref);
-  const stocks = new AngularFirestoreCollectionGroup<Stock>(queryFn(collectionGroup), afs);
+  const stocks = TestBed.runInInjectionContext(() => new AngularFirestoreCollectionGroup<Stock>(queryFn(collectionGroup), afs));
   const names = await TestBed.runInInjectionContext(() => createRandomStocks(afs.firestore, ref, items));
   return { randomCollectionName, ref, stocks, names };
 }
@@ -31,8 +31,6 @@ describe('AngularFirestoreCollectionGroup', () => {
   let afs: AngularFirestore;
   
   beforeEach(() => {
-    pending("These are pretty broken, investigate.");
-
     TestBed.configureTestingModule({
       imports: [
         AngularFireModule.initializeApp(COMMON_CONFIG, rando()),
@@ -45,6 +43,9 @@ describe('AngularFirestoreCollectionGroup', () => {
 
     afs = TestBed.inject(AngularFirestore);
   });
+
+  // Every spec opens its own connection to the emulator, and browsers only allow a few per host.
+  afterEach(() => afs.firestore.terminate());
 
   describe('valueChanges()', () => {
 
@@ -388,7 +389,7 @@ describe('AngularFirestoreCollectionGroup', () => {
         const ITEMS = 10;
         let count = 0;
         const { ref, stocks, names } = await collectionHarness(afs, ITEMS);
-        TestBed.runInInjectionContext(() => stocks.stateChanges()).subscribe(data => {
+        const sub = TestBed.runInInjectionContext(() => stocks.stateChanges()).subscribe(data => {
           count = count + 1;
           if (count === 1) {
             ref.doc(names[0]).update({ price: 2 });
@@ -396,6 +397,7 @@ describe('AngularFirestoreCollectionGroup', () => {
           if (count === 2) {
             expect(data.length).toEqual(1);
             expect(data[0].type).toEqual('modified');
+            sub.unsubscribe();
             done();
           }
         });

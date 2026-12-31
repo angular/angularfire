@@ -192,7 +192,6 @@ describe('AngularFireStorage', () => {
     });
 
     it('should upload, get metadata, and delete', (done) => {
-      pending("Not sure why this is busted.");
       const data = { angular: 'fire' };
       const blob = blobOrBuffer(JSON.stringify(data), { type: 'application/json' });
       const ref = TestBed.runInInjectionContext(() => afStorage.ref(rando()));
@@ -202,8 +201,10 @@ describe('AngularFireStorage', () => {
         .pipe(
           // get the metadata download
           mergeMap(() => TestBed.runInInjectionContext(() => ref.getMetadata())),
-          // assert the URL
+          // assert the metadata
           tap(meta => expect(meta.customMetadata).toEqual({ blah: 'blah' })),
+          // Delete the file
+          mergeMap(() => ref.delete())
         )
         // finish the test
         .subscribe(done, done.fail);
