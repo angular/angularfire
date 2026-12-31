@@ -156,6 +156,13 @@ const zoneWrapObserver = (
 };
 
 /**
+ * Firebase also takes classes, such as the auth persistence types, and creates the instances itself.
+ * A frozen function has a read-only prototype too, so the source text is checked as well.
+ */
+const isClass = (fn: object): boolean =>
+  Object.getOwnPropertyDescriptor(fn, 'prototype')?.writable === false && /^class\b/.test(Function.prototype.toString.call(fn));
+
+/**
  * `acceptsObserver` is set by tools/build.ts only for functions whose declared parameters include an
  * observer, so a data object that happens to have a next, error or complete method reaches every
  * other function untouched.
@@ -181,7 +188,7 @@ export const ɵzoneWrap = <T= unknown>(it: T, blockUntilFirst: boolean, logLevel
      * pending task and complete it only once one of the callback functions is tripped. */
     for (let i = 0; i < arguments.length; i++) {
       const argument = _arguments[i];
-      const isFunction = typeof argument === 'function';
+      const isFunction = typeof argument === 'function' && !isClass(argument);
       if (!isFunction && !(acceptsObserver && isObserverLike(argument))) {
         continue;
       }
