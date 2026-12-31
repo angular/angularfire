@@ -317,6 +317,37 @@ function describeZoneWrap(zoneJs: boolean) {
       expect(report.injectWorked).toBeFalse();
     });
 
+    it('passes a class through as the same reference, with no pending task of its own', async () => {
+      const wrapped = ɵzoneWrap(fakeSave, true);
+      await TestBed.runInInjectionContext(() => wrapped(Task));
+      expect(lastSaved).toBe(Task);
+      expect(addTask).toHaveBeenCalledTimes(1);
+    });
+
+    it('still wraps a handler written with the function keyword', async () => {
+      const { report, next } = reportingHandler();
+      function handler(value: number) {
+        next(value);
+      }
+      subscribeWrapped(true, handler);
+      expect(addTask).toHaveBeenCalledTimes(1);
+      await waitFor(() => releases.count === 1);
+      expect(report.injectWorked).toBeTrue();
+      expect(report.inAngularZone).toBe(zoneJs);
+    });
+
+    it('still wraps a function-keyword handler that was frozen', async () => {
+      const { report, next } = reportingHandler();
+      function handler(value: number) {
+        next(value);
+      }
+      subscribeWrapped(true, Object.freeze(handler));
+      expect(addTask).toHaveBeenCalledTimes(1);
+      await waitFor(() => releases.count === 1);
+      expect(report.injectWorked).toBeTrue();
+      expect(report.inAngularZone).toBe(zoneJs);
+    });
+
     it('settles a wrapped promise even when it resolves after the injector is destroyed', async () => {
       const wrapped = ɵzoneWrap(fakeAsyncCall, true);
       const promise = TestBed.runInInjectionContext(() => wrapped());
@@ -397,15 +428,18 @@ describe('ɵzoneWrap callback pending-task removal', () => {
   });
 
   // A setTimeout(fn, 0) and a microtask, registered just before the delivery they are compared with.
-  const plantMarkers = () => {
-    setTimeout(() => { markers.timer = true; }, 0);
-    queueMicrotask(() => { markers.microtask = true; });
+  const startMarkers = () => {
+    /* The timer can run after this spec ends, after `markers` was replaced by the next spec, so we need
+     * to keep a reference to the current spec's markers. */
+    const thisSpecsMarkers = markers;
+    setTimeout(() => { thisSpecsMarkers.timer = true; }, 0);
+    queueMicrotask(() => { thisSpecsMarkers.microtask = true; });
   };
 
-  /* Runs `deliver` the way Firestore delivers, from a setTimeout(fn, 0) outside Angular, planting the
+  /* Runs `deliver` the way Firestore delivers, from a setTimeout(fn, 0) outside Angular, starting the
    * markers in that same task first. */
   const deliverOutsideAngular = (deliver: () => void) => ngZone.runOutsideAngular(() => setTimeout(() => {
-    plantMarkers();
+    startMarkers();
     deliver();
   }, 0));
 
@@ -437,7 +471,7 @@ describe('ɵzoneWrap callback pending-task removal', () => {
   it('removes the pending task the same way when the callback is invoked inside the registering call', async () => {
     const listener: Listener = { unsubscribed: false };
     const release = observeRelease();
-    ngZone.runOutsideAngular(plantMarkers);
+    ngZone.runOutsideAngular(startMarkers);
     wrapAndCall(fakeListenSynchronously(listener), callbackBody);
     expect(await release).toEqual({ released: true, afterCallbackBody: true, afterBodyMicrotask: false, afterMicrotask: false, afterTimer: false });
   });
