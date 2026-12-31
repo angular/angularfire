@@ -13,7 +13,7 @@ AngularFire has a new tree-shakable API, you're looking at the documentation for
 
 The compatibility API (`@angular/fire/compat/*`) is still supported. It gets bug fixes but no new features, which go into the modular API only. There are no plans to remove it, so you can keep upgrading AngularFire without migrating.
 
-Some of its tests are turned off right now: the ones for `AngularFirestoreCollection`, `AngularFirestoreCollectionGroup` and `AngularFirestoreDocument`, and one Cloud Storage upload test. Until [#3822](https://github.com/angular/angularfire/issues/3822) turns them back on, a bug in those APIs may not be caught before a release, so please report any you find.
+Some of its tests are turned off right now, including the ones that filter `snapshotChanges()` and `stateChanges()` by the `modified` event, for `AngularFirestoreCollection` and `AngularFirestoreCollectionGroup`. Until [#3822](https://github.com/angular/angularfire/issues/3822) turns those back on, a bug in that filter may not be caught before a release, so please report any you find.
 
 ### Setup
 
