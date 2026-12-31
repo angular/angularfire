@@ -5,25 +5,14 @@
  * then follows the live document.
  */
 
-import { Injector, inject } from '@angular/core';
 import { DocumentData, DocumentReference, DocumentSnapshot, SnapshotOptions } from 'firebase/firestore';
 import { snapToData } from 'rxfire/firestore';
 import { Observable, concat, defer, from, of } from 'rxjs';
 import { map, skipWhile, switchMap } from 'rxjs/operators';
 import { docSnapshots, docData as rxfireDocData } from '../rxfire';
-import { transferNote } from './note';
-import { FIRESTORE_TRANSFER_STATE } from './token';
+import { engineForRead } from './transfer-read';
 
 export type DocDataOptions<R> = { idField?: keyof R; transferState?: boolean } & SnapshotOptions;
-
-/** The caller's injector, or undefined when docData is called outside an injection context. */
-function callerInjector(): Injector | undefined {
-  try {
-    return inject(Injector);
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * Reads one document and keeps listening to it. Emits the document's data, or `undefined` while
@@ -43,18 +32,8 @@ export function docData<T = DocumentData, R extends T = T>(
   options: DocDataOptions<R> = {},
 ): Observable<T | R | undefined> {
   const { transferState, ...snapshotOptions } = options;
-  const injector = callerInjector();
-  const engine = injector?.get(FIRESTORE_TRANSFER_STATE, null);
+  const engine = engineForRead(transferState, ref.path, 'docData');
   if (!engine) {
-    if (transferState) {
-      const reason = injector
-        ? 'provideFirestoreTransferState() is not among the application\'s providers'
-        : 'docData was called outside an injection context';
-      transferNote(`not transferring ${ref.path}: ${reason}`);
-    }
-    return rxfireDocData<T, R>(ref, snapshotOptions);
-  }
-  if (!(transferState ?? engine.transfersByDefault)) {
     return rxfireDocData<T, R>(ref, snapshotOptions);
   }
   const toData = (snapshot: DocumentSnapshot<T> | undefined) => (snapshot ? snapToData<T, R>(snapshot, snapshotOptions) : undefined);

@@ -150,6 +150,36 @@ describe('ɵFirestoreTransferStateEngine', () => {
       release();
     });
 
+    it('removes a saved entry when the read then fails, while the application is not yet stable', () => {
+      const state = new TransferState();
+      const engine = configure('server', state);
+      const release = TestBed.inject(PendingTasks).add();
+      const live = new Subject<DocumentSnapshot>();
+      const errors: unknown[] = [];
+      engine.saveUntilStable(live).subscribe({ error: error => errors.push(error) });
+      live.next(existing);
+      expect(savedData(state)).toEqual(EXISTING_DOCUMENT_DATA);
+
+      live.error(new Error('permission-denied'));
+      expect(errors.length).toBe(1);
+      expect(savedStore(state)?.documents).toEqual({});
+      release();
+    });
+
+    it('keeps a saved entry when the read fails after the application reported stable', async () => {
+      const state = new TransferState();
+      const engine = configure('server', state);
+      const release = TestBed.inject(PendingTasks).add();
+      const live = new Subject<DocumentSnapshot>();
+      engine.saveUntilStable(live).subscribe({ error: () => undefined });
+      live.next(existing);
+      release();
+      await TestBed.inject(ApplicationRef).whenStable();
+
+      live.error(new Error('permission-denied'));
+      expect(savedData(state)).toEqual(EXISTING_DOCUMENT_DATA);
+    });
+
     it('writes the null marker for an absent document', async () => {
       const state = new TransferState();
       save(configure('server', state), await absentSnapshot(firestore));

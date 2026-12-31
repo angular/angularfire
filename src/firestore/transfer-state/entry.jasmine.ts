@@ -30,6 +30,6 @@ describe('transfer-state entry', () => {
   });
 
   it('starts an empty store at the current format version', () => {
-    expect(emptyStore()).toEqual({ version: TRANSFER_FORMAT_VERSION, documents: {} });
+    expect(emptyStore()).toEqual({ version: TRANSFER_FORMAT_VERSION, documents: {}, queries: [] });
   });
 });

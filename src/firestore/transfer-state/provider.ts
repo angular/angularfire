@@ -9,12 +9,13 @@ import { ɵFirestoreTransferStateEngine } from './engine';
 import { FIRESTORE_TRANSFER_STATE, FIRESTORE_TRANSFER_STATE_OPTIONS, FirestoreTransferStateOptions } from './token';
 
 /**
- * Turns on the Firestore transfer state: a document the server read with `docData` is written into
- * the page, and the browser's read of it starts from that copy. Add it once, to the application's
- * root providers.
+ * Turns on the Firestore transfer state: a document the server read with `docData`, or a query
+ * result it read with `collectionData`, is written into the page, and the browser's read of it
+ * starts from that copy. Add it once, to the application's root providers.
  *
- * @param options With `transferState: true`, every `docData` read is transferred unless the read
- * passes `transferState: false`. Without it, only a read that passes `transferState: true` is.
+ * @param options With `transferState: true`, every `docData` and `collectionData` read is
+ * transferred unless the read passes `transferState: false`. Without it, only a read that passes
+ * `transferState: true` is.
  */
 export function provideFirestoreTransferState(options: FirestoreTransferStateOptions = {}): EnvironmentProviders {
   return makeEnvironmentProviders([

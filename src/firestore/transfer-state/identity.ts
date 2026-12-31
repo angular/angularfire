@@ -1,7 +1,7 @@
 /**
- * @fileoverview Reads the project id and the database id of a Firestore instance. Together with a
- * document's path they identify its TransferState entry, so a TransferState entry written for one project or
- * database is never handed to a read of another.
+ * @fileoverview Reads the project id and the database id of a Firestore instance. Every
+ * TransferState entry carries both, so an entry written for one project or database is never
+ * handed to a read of another.
  */
 
 import { Firestore } from 'firebase/firestore';
