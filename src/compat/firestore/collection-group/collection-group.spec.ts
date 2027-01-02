@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AngularFireModule } from '@angular/fire/compat';
 import { AngularFirestore, AngularFirestoreCollectionGroup , AngularFirestoreModule, Query, QueryGroupFn, USE_EMULATOR } from '@angular/fire/compat/firestore';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { skip, switchMap, take } from 'rxjs/operators';
 import { COMMON_CONFIG, firestoreEmulatorPort } from '../../../test-config';
 import { rando } from '../../../utils';
@@ -144,6 +144,18 @@ describe('AngularFirestoreCollectionGroup', () => {
           done();
         });
       })();
+    });
+
+    it('should return the document ID when idField already exists in the stored data', async () => {
+      const collectionId = randomName(afs.firestore);
+      const doc = TestBed.runInInjectionContext(() => afs.doc<Stock & { docId: string }>(`portfolios/main/${collectionId}/stock1`));
+      const stock = { ...FAKE_STOCK_DATA, docId: 'old-id' };
+      await TestBed.runInInjectionContext(() => doc.set(stock));
+
+      const stocks = TestBed.runInInjectionContext(() =>
+        afs.collectionGroup<Stock>(collectionId).valueChanges({ idField: 'docId' })
+      );
+      expect(await firstValueFrom(stocks)).toEqual([{ ...stock, docId: 'stock1' }]);
     });
 
   });
