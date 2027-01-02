@@ -94,8 +94,8 @@ export class AngularFirestoreCollectionGroup<T = DocumentData> {
         map(actions => actions.payload.docs.map(a => {
           if (options.idField) {
             return {
-              [options.idField]: a.id,
-              ...a.data()
+              ...a.data(),
+              [options.idField]: a.id
             } as T & Record<K, string>;
           } else {
             return a.data();
